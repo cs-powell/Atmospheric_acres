@@ -19,7 +19,9 @@ app.get('/zip/population', routes.zipPop);
 
 
 
-
+/**
+ * HW3 ROUTES as examples
+ */
 app.get('/author/:type', routes.author);
 app.get('/random', routes.random);
 app.get('/song/:song_id', routes.song);

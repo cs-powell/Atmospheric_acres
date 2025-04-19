@@ -3,7 +3,6 @@ const config = require('./config.json')
 
 // Override the default parsing for BIGINT (PostgreSQL type ID 20)
 types.setTypeParser(20, val => parseInt(val, 10)); //DO NOT DELETE THIS
-
 // Create PostgreSQL connection using database credentials provided in config.json
 // Do not edit. If the connection fails, make sure to check that config.json is filled out correctly
 const connection = new Pool({
@@ -19,37 +18,33 @@ const connection = new Pool({
 connection.connect((err) => err && console.log(err));
 
 
+/*
+Instructions for Adding new Routes:
+1. Add a new method following the two examples below (and the HW3 code if needed)
+2. add the method name to the module.exports List at the bottom 
+3. in server.js, add a line of the form "app.get('/zip', routes.zip);" 
+*/
+
+
+
 /***
  * GROUP 28 SPECIFIC ROUTES
  */
+
+///EXAMPLE ROUTES
 // Route 0: /zip
 const zip = async function(req, res) {
-  // you can use a ternary operator to check the value of request query values
-  // which can be particularly useful for setting the default value of queries
-  // note if users do not provide a value for the query it will be undefined, which is falsey
-  // const explicit = req.query.explicit === 'true' ? 1 : 0;
-
   const population = req.query.population;
-
-
-  // Here is a complete example of how to query the database in JavaScript.
-  // Only a small change (unrelated to querying) is required for TASK 3 in this route.
   connection.query(`
     SELECT zip
     FROM census c
   `, (err, data) => {
     if (err) {
-      // If there is an error for some reason, print the error message and
-      // return an empty object instead
+ 
       console.log(err);
-      // Be cognizant of the fact we return an empty object {}. For future routes, depending on the
-      // return type you may need to return an empty array [] instead.
+    
       res.json({});
     } else {
-      // Here, we return results of the query as an object, keeping only relevant data
-      // being song_id and title which you will add. In this case, there is only one song
-      // so we just directly access the first element of the query results array (data.rows[0])
-      // TODO (TASK 3): also return the song title in the response
       res.json({
         zip: data.rows
       });
@@ -57,35 +52,17 @@ const zip = async function(req, res) {
   });
 }
 
-
 const zipPop = async function(req, res) {
-  // you can use a ternary operator to check the value of request query values
-  // which can be particularly useful for setting the default value of queries
-  // note if users do not provide a value for the query it will be undefined, which is falsey
-  // const explicit = req.query.explicit === 'true' ? 1 : 0;
-
   const population = req.query.population;
-
-
-  // Here is a complete example of how to query the database in JavaScript.
-  // Only a small change (unrelated to querying) is required for TASK 3 in this route.
   connection.query(`
     SELECT zip
     FROM census c
     WHERE c.population > ${population}
   `, (err, data) => {
     if (err) {
-      // If there is an error for some reason, print the error message and
-      // return an empty object instead
       console.log(err);
-      // Be cognizant of the fact we return an empty object {}. For future routes, depending on the
-      // return type you may need to return an empty array [] instead.
       res.json({});
     } else {
-      // Here, we return results of the query as an object, keeping only relevant data
-      // being song_id and title which you will add. In this case, there is only one song
-      // so we just directly access the first element of the query results array (data.rows[0])
-      // TODO (TASK 3): also return the song title in the response
       res.json({
         zip: data.rows
       });
@@ -93,6 +70,7 @@ const zipPop = async function(req, res) {
   });
 }
 
+//Main Routes
 
 
 
@@ -100,8 +78,9 @@ const zipPop = async function(req, res) {
 
 
 
-
-
+/*
+HW3 CODE BELOW HERE:
+*/
 /******************
  * WARM UP ROUTES *
  ******************/
