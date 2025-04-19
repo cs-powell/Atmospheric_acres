@@ -1,0 +1,9 @@
+{
+  "rds_host": "group28.cmrlfncoqlaa.us-east-1.rds.amazonaws.com",
+  "rds_port": "5432",
+  "rds_user": "group28",
+  "rds_password": "midterm1washard",
+  "rds_db": "real_estate",
+  "server_host": "localhost",
+  "server_port": "8080"
+}
