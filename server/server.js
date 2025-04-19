@@ -10,6 +10,16 @@ app.use(cors({
 
 // We use express to define our various API endpoints and
 // provide their handlers that we implemented in routes.js
+/**
+ * GROUP 28 SPECIFC ROUTES
+ */
+app.get('/zip', routes.zip);
+app.get('/zip/population', routes.zipPop);
+
+
+
+
+
 app.get('/author/:type', routes.author);
 app.get('/random', routes.random);
 app.get('/song/:song_id', routes.song);
