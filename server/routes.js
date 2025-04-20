@@ -37,17 +37,14 @@ const zip = async function(req, res) {
   const population = req.query.population;
   connection.query(`
     SELECT zip
-    FROM census c
+    FROM census c;
   `, (err, data) => {
     if (err) {
  
       console.log(err);
-    
       res.json({});
     } else {
-      res.json({
-        zip: data.rows
-      });
+      res.json(data.rows);
     }
   });
 }
@@ -63,14 +60,19 @@ const zipPop = async function(req, res) {
       console.log(err);
       res.json({});
     } else {
-      res.json({
-        zip: data.rows
-      });
+      res.json(data.rows);
     }
   });
 }
 
 //Main Routes
+
+
+
+
+
+
+
 
 
 
