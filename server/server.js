@@ -16,7 +16,9 @@ app.use(cors({
 app.get('/zip', routes.zip);
 app.get('/zip/population', routes.zipPop);
 
-
+app.get('/affordable/climate', routes.query7);
+app.get('/season/climate_zone', routes.query8);
+app.get('/price_trends/extreme_temperature', routes.query9);
 
 
 /**

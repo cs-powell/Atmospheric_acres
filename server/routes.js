@@ -71,7 +71,134 @@ const zipPop = async function(req, res) {
 }
 
 //Main Routes
+// Route 7 / Query 7
+const query7 = async function(req, res) {
+  const population = req.query.population;
+  connection.query(`
+    SELECT c.zip, c.city, c.state_name, 
+            AVG(r.Median_sale_price) AS avg_sale_price,
+            AVG(w.PRCP) AS avg_precip,
+            AVG(r.Median_sale_price) / NULLIF(AVG(w.TEMP), 0) AS price_per_degree
+    FROM Census c
+    JOIN At a ON c.zip = a.Zip
+    JOIN Weather w ON a.Station = w.STATION
+    JOIN Real_Estate r ON r.region = c.zip
+    WHERE r.Median_sale_price IS NOT NULL
+    AND w.TEMP BETWEEN 30 AND 100
+    AND w.PRCP < 99.99
+    GROUP BY c.zip, c.city, c.state_name
+    ORDER BY price_per_degree ASC
+    LIMIT 20;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
 
+
+// SELECT c.zip, c.city, c.state_name,
+//        AVG(r.Median_sale_price) AS avg_sale_price,
+//        AVG(w.TEMP) AS avg_temp,
+//        AVG(w.PRCP) AS avg_precip,
+//        AVG(r.Median_sale_price) / NULLIF(AVG(w.TEMP), 0) AS price_per_degree
+// FROM Census c
+// JOIN At a ON c.zip = a.Zip
+// JOIN Weather w ON a.Station = w.STATION
+// JOIN Real_Estate r ON r.region = c.zip
+// WHERE r.Median_sale_price IS NOT NULL
+// AND w.TEMP BETWEEN 30 AND 100
+// AND w.PRCP < 99.99
+// GROUP BY c.zip, c.city, c.state_name
+// ORDER BY price_per_degree ASC
+// LIMIT 20;
+
+
+
+// Route 8 / Query 8
+const query8 = async function(req, res) {
+  const population = req.query.population;
+  connection.query(`
+      SELECT
+          CASE
+              WHEN SUBSTRING(r.Period_begin, 6, 2) IN ('12', '01', '02') THEN 'Winter'
+              WHEN SUBSTRING(r.Period_begin, 6, 2) IN ('03', '04', '05') THEN 'Spring'
+              WHEN SUBSTRING(r.Period_begin, 6, 2) IN ('06', '07', '08') THEN 'Summer'
+              WHEN SUBSTRING(r.Period_begin, 6, 2) IN ('09', '10', '11') THEN 'Fall'
+              ELSE 'Unknown'
+          END AS season,
+          CASE
+              WHEN AVG(w.TEMP) < 45 THEN 'Cold'
+              WHEN AVG(w.TEMP) BETWEEN 45 AND 65 THEN 'Moderate'
+              ELSE 'Warm'
+          END AS climate_zone,
+          AVG(r.homes_sold_yoy) AS avg_homes_sold,
+          COUNT(*) AS records_count
+      FROM Real_Estate r
+      JOIN Census c ON r.region = c.zip
+      JOIN At a ON c.zip = a.Zip
+      JOIN Weather w ON a.Station = w.STATION
+      WHERE r.homes_sold_yoy IS NOT NULL
+        AND w.TEMP IS NOT NULL
+      GROUP BY season, climate_zone
+      ORDER BY climate_zone, season;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
+
+
+// Route 9 / Query 9
+const query9 = async function(req, res) {
+  const population = req.query.population;
+  connection.query(`
+    WITH TempFluctuations AS (
+      SELECT
+          a.Zip AS zip,
+          (MAX(w.TEMP) - MIN(w.TEMP)) AS temp_range,
+          AVG(w.TEMP) AS avg_temp
+      FROM Weather w
+      JOIN At a ON w.STATION = a.Station
+      WHERE w.TEMP IS NOT NULL
+      GROUP BY a.Zip
+      HAVING (MAX(w.TEMP) - MIN(w.TEMP)) > 40 -- threshold for "extreme" fluctuation
+    ),
+    PriceTrends AS (
+        SELECT
+            SUBSTRING(r.Period_begin, 1, 7) AS year_month,
+            c.zip,
+            AVG(r.Median_sale_price) AS avg_price
+        FROM Real_Estate r
+        JOIN Census c ON r.region = c.zip
+        WHERE r.Median_sale_price IS NOT NULL
+        GROUP BY year_month, c.zip
+    )
+    SELECT
+        p.year_month,
+        tf.zip,
+        tf.temp_range,
+        tf.avg_temp,
+        p.avg_price
+    FROM PriceTrends p
+    JOIN TempFluctuations tf ON p.zip = tf.zip
+    ORDER BY p.year_month, tf.zip;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
 
 
 
@@ -372,4 +499,7 @@ module.exports = {
   top_songs,
   top_albums,
   search_songs,
+  query7,
+  query8,
+  query9
 }
