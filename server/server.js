@@ -16,23 +16,23 @@ app.use(cors({
 app.get('/zip', routes.zip);
 app.get('/zip/population', routes.zipPop);
 
-app.get('/affordable/climate', routes.query7);
-app.get('/season/climate_zone', routes.query8);
-app.get('/price_trends/extreme_temperature', routes.query9);
+// app.get('/affordable/climate', routes.query7);
+// app.get('/season/climate_zone', routes.query8);
+// app.get('/price_trends/extreme_temperature', routes.query9);
 
 
-/**
- * HW3 ROUTES as examples
- */
-app.get('/author/:type', routes.author);
-app.get('/random', routes.random);
-app.get('/song/:song_id', routes.song);
-app.get('/album/:album_id', routes.album);
-app.get('/albums', routes.albums);
-app.get('/album_songs/:album_id', routes.album_songs);
-app.get('/top_songs', routes.top_songs);
-app.get('/top_albums', routes.top_albums);
-app.get('/search_songs', routes.search_songs);
+// /**
+//  * HW3 ROUTES as examples
+//  */
+// app.get('/author/:type', routes.author);
+// app.get('/random', routes.random);
+// app.get('/song/:song_id', routes.song);
+// app.get('/album/:album_id', routes.album);
+// app.get('/albums', routes.albums);
+// app.get('/album_songs/:album_id', routes.album_songs);
+// app.get('/top_songs', routes.top_songs);
+// app.get('/top_albums', routes.top_albums);
+// app.get('/search_songs', routes.search_songs);
 
 app.listen(config.server_port, () => {
   console.log(`Server running at http://${config.server_host}:${config.server_port}/`)

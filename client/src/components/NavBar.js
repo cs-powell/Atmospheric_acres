@@ -36,7 +36,7 @@ export default function NavBar() {
     <AppBar position='static'>
       <Container maxWidth='xl'>
         <Toolbar disableGutters>
-          <NavText href='/' text='NAME' isMain />
+          <NavText href='/' text='HomeCast' isMain />
           <NavText href='/profile' text='PROFILE' />
           <NavText href='/page1' text='page1' />
           <NavText href='/page2' text='page2' />
