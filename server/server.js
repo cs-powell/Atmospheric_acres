@@ -15,9 +15,11 @@ app.use(cors({
  */
 app.get('/zip', routes.zip);
 app.get('/zip/population', routes.zipPop);
+app.get('/zip/temperature',routes.zipTemp);
+app.get('/zip/temp/fluct',routes.zipTempFluct);
 
 
-
+// http://localhost:8080/zip/temp/fluct
 
 /**
  * HW3 ROUTES as examples

@@ -67,6 +67,67 @@ const zipPop = async function(req, res) {
 
 //Main Routes
 
+const zipTemp = async function(req, res) {
+  connection.query(`
+SELECT c.zip, AVG(w.TEMP) as avg_temperature
+FROM Census c
+JOIN At a ON c.zip = a.Zip
+JOIN Weather w ON a.Station = w.STATION
+GROUP BY c.zip
+ORDER BY avg_temperature DESC;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
+
+
+const zipTempFluct = async function(req, res) {
+  connection.query(`
+WITH TempFluctuations AS (
+  SELECT
+      a.zip AS zip,
+      (MAX(w.temp) - MIN(w.temp)) AS temp_range,
+      AVG(w.temp) AS avg_temp
+  FROM weather w
+  JOIN at a ON w.station = a.station
+  WHERE w.temp IS NOT NULL
+  GROUP BY a.zip
+  HAVING (MAX(w.temp) - MIN(w.temp)) > 40
+),
+PriceTrends AS (
+  SELECT
+      SUBSTRING(r.period_begin, 1, 7) AS year_month,
+      c.zip,
+      AVG(r.median_sale_price) AS avg_price
+  FROM real_estate r
+  JOIN census c ON r.region = c.zip
+  WHERE r.median_sale_price IS NOT NULL
+  GROUP BY year_month, c.zip
+)
+SELECT
+  p.year_month,
+  tf.zip,
+  tf.temp_range,
+  tf.avg_temp,
+  p.avg_price
+FROM PriceTrends p
+JOIN TempFluctuations tf ON p.zip = tf.zip
+ORDER BY p.year_month, tf.zip;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
+
 
 
 
@@ -366,6 +427,8 @@ module.exports = {
   author,
   zip,
   zipPop,
+  zipTemp,
+  zipTempFluct,
   random,
   song,
   album,
