@@ -1,0 +1,147 @@
+'use client'
+
+import { useState } from 'react'
+
+export default function Search() {
+  const [filters, setFilters] = useState({
+    location: '',
+    priceMin: '',
+    priceMax: '',
+    bedrooms: '',
+    bathrooms: '',
+    tempMin: '',
+    tempMax: '',
+    precipitation: '',
+  })
+
+  const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target
+    setFilters(prev => ({
+      ...prev,
+      [name]: value
+    }))
+  }
+
+  return (
+    <div className="space-y-8">
+      <h1 className="text-3xl font-bold">Advanced Property Search</h1>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Location Filters */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h2 className="text-xl font-semibold mb-4">Location</h2>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Zip Code</label>
+              <input
+                type="text"
+                name="location"
+                value={filters.location}
+                onChange={handleFilterChange}
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                placeholder="Enter zip code"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Property Filters */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h2 className="text-xl font-semibold mb-4">Property Details</h2>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Price Range</label>
+              <div className="grid grid-cols-2 gap-4">
+                <input
+                  type="number"
+                  name="priceMin"
+                  value={filters.priceMin}
+                  onChange={handleFilterChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  placeholder="Min"
+                />
+                <input
+                  type="number"
+                  name="priceMax"
+                  value={filters.priceMax}
+                  onChange={handleFilterChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  placeholder="Max"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Bedrooms</label>
+                <input
+                  type="number"
+                  name="bedrooms"
+                  value={filters.bedrooms}
+                  onChange={handleFilterChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  placeholder="Min"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Bathrooms</label>
+                <input
+                  type="number"
+                  name="bathrooms"
+                  value={filters.bathrooms}
+                  onChange={handleFilterChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  placeholder="Min"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Weather Filters */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h2 className="text-xl font-semibold mb-4">Weather Preferences</h2>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Temperature Range (°F)</label>
+              <div className="grid grid-cols-2 gap-4">
+                <input
+                  type="number"
+                  name="tempMin"
+                  value={filters.tempMin}
+                  onChange={handleFilterChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  placeholder="Min"
+                />
+                <input
+                  type="number"
+                  name="tempMax"
+                  value={filters.tempMax}
+                  onChange={handleFilterChange}
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  placeholder="Max"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Max Precipitation (inches)</label>
+              <input
+                type="number"
+                name="precipitation"
+                value={filters.precipitation}
+                onChange={handleFilterChange}
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                placeholder="Enter max precipitation"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-end">
+        <button className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700">
+          Search Properties
+        </button>
+      </div>
+    </div>
+  )
+} 

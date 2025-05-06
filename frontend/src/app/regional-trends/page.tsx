@@ -1,0 +1,188 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { getZipTempFluct } from '@/services/api'
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer
+} from 'recharts'
+
+interface TrendData {
+  year_month: string
+  zip: string
+  temp_range: number
+  avg_temp: number
+  avg_price: number
+}
+
+export default function RegionalTrends() {
+  const [trendData, setTrendData] = useState<TrendData[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [selectedZip, setSelectedZip] = useState<string | null>(null)
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await getZipTempFluct()
+        setTrendData(data)
+        if (data.length > 0) {
+          setSelectedZip(data[0].zip)
+        }
+      } catch (err) {
+        setError('Failed to fetch regional trends data')
+        console.error(err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [])
+
+  const filteredData = selectedZip
+    ? trendData.filter(item => item.zip === selectedZip)
+    : trendData
+
+  const uniqueZips = [...new Set(trendData.map(item => item.zip))]
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading regional trends data...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-red-600">{error}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-8">
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold">Regional Trends Analysis</h1>
+        <select
+          value={selectedZip || ''}
+          onChange={(e) => setSelectedZip(e.target.value)}
+          className="px-4 py-2 rounded-md border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        >
+          <option value="">All Regions</option>
+          {uniqueZips.map((zip) => (
+            <option key={zip} value={zip}>
+              ZIP: {zip}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Temperature vs Price Trend */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h2 className="text-xl font-semibold mb-4">Temperature vs Property Value Trend</h2>
+          <div className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={filteredData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="year_month" />
+                <YAxis yAxisId="left" />
+                <YAxis yAxisId="right" orientation="right" />
+                <Tooltip />
+                <Legend />
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="avg_temp"
+                  stroke="#8884d8"
+                  name="Average Temperature (°F)"
+                />
+                <Line
+                  yAxisId="right"
+                  type="monotone"
+                  dataKey="avg_price"
+                  stroke="#82ca9d"
+                  name="Average Price ($)"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Temperature Range vs Price */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h2 className="text-xl font-semibold mb-4">Temperature Range Impact</h2>
+          <div className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={filteredData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="year_month" />
+                <YAxis yAxisId="left" />
+                <YAxis yAxisId="right" orientation="right" />
+                <Tooltip />
+                <Legend />
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="temp_range"
+                  stroke="#ff7300"
+                  name="Temperature Range (°F)"
+                />
+                <Line
+                  yAxisId="right"
+                  type="monotone"
+                  dataKey="avg_price"
+                  stroke="#82ca9d"
+                  name="Average Price ($)"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Summary Statistics */}
+        <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+          <h2 className="text-xl font-semibold mb-4">Regional Insights</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <h3 className="font-semibold mb-2">Temperature Impact</h3>
+              <p className="text-sm text-gray-600">
+                {selectedZip 
+                  ? `Properties in ZIP ${selectedZip} show ${filteredData[0]?.temp_range > 40 ? 'high' : 'moderate'} temperature variation`
+                  : 'TODO'}
+              </p>
+            </div>
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <h3 className="font-semibold mb-2">Price Trends</h3>
+              <p className="text-sm text-gray-600">
+                {selectedZip
+                  ? `Average property value in ZIP ${selectedZip}: $${Math.round(filteredData[0]?.avg_price).toLocaleString()}`
+                  : 'TODO'}
+              </p>
+            </div>
+            <div className="p-4 bg-gray-50 rounded-lg">
+              <h3 className="font-semibold mb-2">Market Stability</h3>
+              <p className="text-sm text-gray-600">
+                {selectedZip
+                  ? `Market shows ${filteredData[0]?.temp_range > 40 ? 'high' : 'moderate'} sensitivity to temperature changes`
+                  : 'TODO'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+} 
