@@ -95,7 +95,7 @@ WITH TempFluctuations AS (
       AVG(w.temp) AS avg_temp
   FROM weather w
   JOIN at a ON w.station = a.station
-  WHERE w.temp IS NOT NULL
+  WHERE w.temp IS NOT NULL AND w.
   GROUP BY a.zip
   HAVING (MAX(w.temp) - MIN(w.temp)) > 40
 ),
@@ -117,7 +117,8 @@ SELECT
   p.avg_price
 FROM PriceTrends p
 JOIN TempFluctuations tf ON p.zip = tf.zip
-ORDER BY p.year_month, tf.zip;
+ORDER BY p.year_month, tf.zip
+LIMIT 10;
   `, (err, data) => {
     if (err) {
       console.log(err);
