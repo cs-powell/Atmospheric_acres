@@ -42,7 +42,7 @@ export default function Home() {
         latitude: 37.8,
         zoom: 14
       }}
-      style={{width: 600, height: 400}}
+      style={{width: 900, height: 450}}
       mapStyle="https://api.maptiler.com/maps/streets/style.json?key=lUQtlihru3XqPrsS0dLA"/>
 
             {/* <h2 className="text-2xl font-semibold text-gray-700">Interactive Map</h2>
