@@ -35,11 +35,8 @@ export default function Home() {
         {/* Map Visualization */}
         <div className="bg-gray-100 rounded-lg p-4 h-[500px] flex items-center justify-center">
           <div className="text-center">
-            <h2 className="text-2xl font-semibold text-gray-700">Interactive Map</h2>
-            <p className="text-gray-500">TODO: implement map visualization</p>
-          </div>
 
-      <Map
+          <Map
       initialViewState={{
         longitude: -122.4,
         latitude: 37.8,
@@ -47,6 +44,12 @@ export default function Home() {
       }}
       style={{width: 600, height: 400}}
       mapStyle="https://api.maptiler.com/maps/streets/style.json?key=lUQtlihru3XqPrsS0dLA"/>
+
+            {/* <h2 className="text-2xl font-semibold text-gray-700">Interactive Map</h2>
+            <p className="text-gray-500">TODO: implement map visualization</p> */}
+          </div>
+
+      
 
         </div>
 
