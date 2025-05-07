@@ -67,14 +67,15 @@ const zipPop = async function(req, res) {
 
 //Main Routes
 
-const zipTemp = async function(req, res) {
+const Q1_zipTemp = async function(req, res) {
   connection.query(`
-SELECT c.zip, AVG(w.TEMP) as avg_temperature
-FROM Census c
-JOIN At a ON c.zip = a.Zip
-JOIN Weather w ON a.Station = w.STATION
-GROUP BY c.zip
-ORDER BY avg_temperature DESC;
+    SELECT
+      a.Zip                AS zip_code,
+      AVG(w.TEMP)          AS avg_temperature
+    FROM At a
+    JOIN Weather w
+    ON a.Station = w.STATION
+    GROUP BY a.Zip;
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -85,40 +86,243 @@ ORDER BY avg_temperature DESC;
   });
 }
 
+const Q2_weatherCorrelation = async function(req, res) { // TODO!!! query needs to be fixed
+  connection.query(`
+SELECT
+  a.Zip                AS zip_code,
+  AVG(w.TEMP)          AS avg_temperature
+FROM At a
+JOIN Weather w
+ON a.Station = w.STATION
+GROUP BY a.Zip;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
 
-const zipTempFluct = async function(req, res) {
+const Q3_precipitationZones = async function(req, res) {
+  // get bounds from query params or set defaults
+  const precipLowerBound = req.query.lower ?? 1;
+  const precipUpperBound = req.query.upper ?? 3;
+
+  connection.query(`
+    WITH PrecipitationZones AS (
+      SELECT c.zip, c.city, c.state_name,
+              CASE
+                  WHEN AVG(w.PRCP) < ${precipLowerBound} THEN 'Low Precipitation'
+                  WHEN AVG(w.PRCP) BETWEEN ${precipLowerBound} AND ${precipUpperBound} THEN 'Moderate Precipitation'
+                  ELSE 'High Precipitation'
+              END as precipitation_zone,
+              AVG(w.PRCP) as avg_precipitation
+      FROM Census c
+      JOIN At a ON c.zip = a.Zip
+      JOIN Weather w ON a.Station = w.STATION
+      WHERE w.PRCP < 99.99 and w.prcp_attributes NOT LIKE 'I' and w.prcp_attributes NOT LIKE 'H'
+    --                        # filter out bad/invalid precipitation values
+      GROUP BY c.zip, c.city, c.state_name
+    )
+    SELECT pz.precipitation_zone,
+          COUNT(DISTINCT pz.zip) as zip_count,
+          AVG(r.median_sale_price) as avg_median_price,
+          AVG(r.median_sale_price_yoy) as avg_price_change_yoy,
+          AVG(pz.avg_precipitation) as zone_avg_precipitation
+    FROM PrecipitationZones pz
+    JOIN Real_Estate r ON r.region = pz.zip
+    WHERE r.median_sale_price IS NOT NULL
+    GROUP BY pz.precipitation_zone
+    ORDER BY zone_avg_precipitation;
+  `, [precipLowerBound, precipUpperBound], (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
+
+const Q4_affordableClimate = async function(req, res) {
+  connection.query(`
+    SELECT
+      c.zip,
+      c.city,
+      c.state_name,
+      p.avg_price        AS avg_median_price,
+      w.avg_temp         AS avg_temperature,
+      w.avg_prcp         AS avg_precipitation
+    FROM mv_zip_price    p
+    JOIN mv_zip_weather w  USING (zip)
+    JOIN Census         c  ON c.zip = p.zip
+    ORDER BY p.avg_price ASC
+    LIMIT 20;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
+
+const Q5_weatherSafety = async function(req, res) {
+  connection.query(`
+    SELECT c.zip, c.city, c.state_name,
+      AVG(w.TEMP) as avg_temperature,
+      AVG(w.PRCP) as avg_precipitation,
+      SUM(CASE WHEN w.FRSHTT > 0 THEN 1 ELSE 0 END) as extreme_weather_events
+    FROM Census c
+    JOIN At a ON c.zip = a.Zip
+    JOIN Weather w ON a.Station = w.STATION
+    WHERE w.PRCP < 99.99
+    GROUP BY c.zip, c.city, c.state_name
+    HAVING AVG(w.TEMP) BETWEEN 50 AND 80
+    ORDER BY extreme_weather_events, avg_temperature DESC
+    LIMIT 25;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
+
+const Q6_consistentlyAppreciatingAreas = async function(req, res) {
+  connection.query(`
+    SELECT
+      yp.zip,
+      COUNT(*)            AS years_tracked,
+      MIN(yp.avg_price)   AS starting_price,
+      MAX(yp.avg_price)   AS latest_price,
+      fw.avg_temp,
+      fw.avg_precip
+    FROM mv_yearly_prices yp
+    JOIN mv_favorable_weather fw
+    ON yp.zip = fw.zip
+    GROUP BY yp.zip, fw.avg_temp, fw.avg_precip
+    ORDER BY latest_price DESC
+    LIMIT 20;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
+
+const Q7_affordableClimate = async function(req, res) {
+  connection.query(`
+    WITH RealEstateJoin AS (
+    SELECT c.zip, c.city, c.state_id, r.median_sale_price
+    FROM Real_Estate_Filtered r
+    JOIN Census c ON r.region = c.zip
+    ),
+    WeatherJoin AS (
+    SELECT a.zip, w.temp, w.prcp
+    FROM Weather_Filtered w
+    JOIN At a ON w.station = a.station AND w.date = a.date
+    ),
+    Combined AS (
+    SELECT r.zip, r.city, r.state_id,
+            r.median_sale_price, w.temp, w.prcp
+    FROM RealEstateJoin r
+    JOIN WeatherJoin w ON r.zip = w.zip
+    )
+    SELECT zip, city, state_id,
+          AVG(median_sale_price) AS avg_sale_price,
+          AVG(temp) AS avg_temp,
+          AVG(prcp) AS avg_precip,
+          AVG(median_sale_price) / NULLIF(AVG(temp), 0) AS price_per_degree
+    FROM Combined
+    GROUP BY zip, city, state_id
+    ORDER BY price_per_degree
+    LIMIT 20;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
+
+const Q8_climateZone = async function(req, res) {
+  connection.query(`
+    SELECT
+      re.region             AS zip_code,
+      re.period_begin,
+      re.period_end,
+      re.new_listings,
+    ROUND(AVG(w.temp) * 100) / 100   AS avg_temp,
+    ROUND(SUM(w.prcp) * 100) / 100   AS total_prcp
+    FROM Real_Estate AS re
+    JOIN At AS a
+      ON re.region = a.zip
+      AND a.date BETWEEN re.period_begin AND re.period_end
+    JOIN WEATHER AS w
+      ON w.station = a.station
+      AND w.date = a.date
+    WHERE re.region_type = 'zip code'
+    GROUP BY
+      re.region,
+      re.period_begin,
+      re.period_end,
+      re.new_listings
+    ORDER BY
+      re.region,
+      re.period_begin;
+  `, (err, data) => {
+    if (err) {
+      console.log(err);
+      res.json({});
+    } else {
+      res.json(data.rows);
+    }
+  });
+}
+
+const Q9_zipTempFluct = async function(req, res) {
   connection.query(`
 WITH TempFluctuations AS (
-  SELECT
-      a.zip AS zip,
-      (MAX(w.temp) - MIN(w.temp)) AS temp_range,
-      AVG(w.temp) AS avg_temp
-  FROM weather w
-  JOIN at a ON w.station = a.station
-  WHERE w.temp IS NOT NULL AND w.
-  GROUP BY a.zip
-  HAVING (MAX(w.temp) - MIN(w.temp)) > 40
+   SELECT
+       a.zip AS zip,
+       (MAX(w.temp) - MIN(w.temp)) AS temp_range,
+       AVG(w.temp) AS avg_temp
+   FROM weather w
+   JOIN at a ON w.station = a.station
+   WHERE w.temp IS NOT NULL
+   GROUP BY a.zip
+   HAVING (MAX(w.temp) - MIN(w.temp)) > 40
 ),
 PriceTrends AS (
-  SELECT
-      SUBSTRING(r.period_begin, 1, 7) AS year_month,
-      c.zip,
-      AVG(r.median_sale_price) AS avg_price
-  FROM real_estate r
-  JOIN census c ON r.region = c.zip
-  WHERE r.median_sale_price IS NOT NULL
-  GROUP BY year_month, c.zip
+   SELECT
+       SUBSTRING(r.period_begin, 1, 7) AS year_month,
+       c.zip,
+       AVG(r.median_sale_price) AS avg_price
+   FROM real_estate r
+   JOIN census c ON r.region = c.zip
+   WHERE r.median_sale_price IS NOT NULL
+   GROUP BY year_month, c.zip
 )
 SELECT
-  p.year_month,
-  tf.zip,
-  tf.temp_range,
-  tf.avg_temp,
-  p.avg_price
+   p.year_month,
+   tf.zip,
+   tf.temp_range,
+   tf.avg_temp,
+   p.avg_price
 FROM PriceTrends p
 JOIN TempFluctuations tf ON p.zip = tf.zip
-ORDER BY p.year_month, tf.zip
-LIMIT 10;
+ORDER BY p.year_month, tf.zip;
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -129,125 +333,20 @@ LIMIT 10;
   });
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-/*
-HW3 CODE BELOW HERE:
-*/
-/******************
- * WARM UP ROUTES *
- ******************/
-
-// Route 1: GET /author/:type
-const author = async function(req, res) {
-  // TODO (TASK 1): replace the values of name and pennkey with your own
-  const name = 'Christopher Powell';
-  const pennkey = 'cspowell';
-
-  // checks the value of type in the request parameters
-  // note that parameters are required and are specified in server.js in the endpoint by a colon (e.g. /author/:type)
-  if (req.params.type === 'name') {
-    // res.json returns data back to the requester via an HTTP response
-    res.json({ data: name });
-  } else if (req.params.type === 'pennkey') {
-    res.json({ data: pennkey });
-  } else {
-    res.status(400).json({});
-  }
-}
-
-// Route 2: GET /random
-const random = async function(req, res) {
-  // you can use a ternary operator to check the value of request query values
-  // which can be particularly useful for setting the default value of queries
-  // note if users do not provide a value for the query it will be undefined, which is falsey
-  const explicit = req.query.explicit === 'true' ? 1 : 0;
-
-  // Here is a complete example of how to query the database in JavaScript.
-  // Only a small change (unrelated to querying) is required for TASK 3 in this route.
+const Q10_weatherMarketVolatility = async function(req, res) {
   connection.query(`
-    SELECT zip
-    FROM census
+SELECT
+ t.zip,
+ t.temp_stddev,
+ p.price_stddev,
+ round((t.temp_stddev / NULLIF(p.price_stddev, 0)) * 100) / 100
+   AS temp_to_price_volatility_ratio
+FROM mv_temp_volatility t
+JOIN mv_price_volatility p USING (zip)
+ORDER BY temp_to_price_volatility_ratio DESC
+LIMIT 30;
   `, (err, data) => {
     if (err) {
-      // If there is an error for some reason, print the error message and
-      // return an empty object instead
-      console.log(err);
-      // Be cognizant of the fact we return an empty object {}. For future routes, depending on the
-      // return type you may need to return an empty array [] instead.
-      res.json({});
-    } else {
-      // Here, we return results of the query as an object, keeping only relevant data
-      // being song_id and title which you will add. In this case, there is only one song
-      // so we just directly access the first element of the query results array (data.rows[0])
-      // TODO (TASK 3): also return the song title in the response
-      res.json({
-        zip: data.rows
-      });
-    }
-  });
-}
-
-/********************************
- * BASIC SONG/ALBUM INFO ROUTES *
- ********************************/
-
-// Route 3: GET /song/:song_id
-const song = async function(req, res) {
-  // TODO (TASK 4): implement a route that given a song_id, returns all information about the song
-  // Hint: unlike route 2, you can directly SELECT * and just return data.rows[0]
-  // Most of the code is already written for you, you just need to fill in the query
-  // const newID = '3UMrglJeju5yWyYIW6o99b'
-  // console.log(req.query.id)
-  const newID = req.params.song_id
-
-  connection.query(`SELECT *
-    FROM Songs A
-    WHERE song_id = '${newID}' `, (err, data) => {
-    if (err) {
-      console.log(err);
-      res.json({});
-    } else {
-      res.json(data.rows[0]);
-    }
-  });
-}
-
-// Route 4: GET /album/:album_id
-const album = async function(req, res) {
-  // TODO (TASK 5): implement a route that given a album_id, returns all information about the album
-  const newID = req.params.album_id
-  connection.query(`SELECT *
-    FROM albums A
-    WHERE album_id = '${newID}'`, (err, data) => {
-    if (err) {
-      console.log(err);
-      res.json({});
-    } else {
-      res.json(data.rows[0]);
-    }
-  });
-}
-
-// Route 5: GET /albums
-const albums = async function(req, res) {
-  // TODO (TASK 6): implement a route that returns all albums ordered by release date (descending)
-  // Note that in this case you will need to return multiple albums, so you will need to return an array of objects
-  connection.query(`SELECT *
-    FROM albums A
-    ORDER BY A.release_date DESC`, (err, data) => {
-    if (err) {
       console.log(err);
       res.json({});
     } else {
@@ -256,165 +355,28 @@ const albums = async function(req, res) {
   });
 }
 
-// Route 6: GET /album_songs/:album_id
-const album_songs = async function(req, res) {
-  // TODO (TASK 7): implement a route that given an album_id, 
-  // returns all songs on that album ordered by track number (ascending)
-  const newID = req.params.album_id
+const Q11_opportunityZones = async function(req, res) {
   connection.query(`
-    SELECT song_id, title, number, duration, plays
-    FROM songs S 
-    WHERE S.album_id IN (
-        SELECT album_id
-        FROM albums A
-        WHERE album_id = '${newID}')
-    ORDER BY S.number`, (err, data) => {
-    if (err) {
-      console.log(err);
-      res.json({fail: "Yeehaw"});
-    } else {
-      res.json(data.rows);
-    }
-  });
-}
-
-/************************
- * ADVANCED INFO ROUTES *
- ************************/
-
-// Route 7: GET /top_songs
-const top_songs = async function(req, res) {
-  const page = req.query.page;
-  // TODO (TASK 8): use the ternary (or nullish) operator to set the pageSize based on the query or default to 10
-  const pageSize = req.query.page_size ?? 10;
-
-  if (!page) {
-    // TODO (TASK 9)): query the database and return all songs ordered by number of plays (descending)
-    // Hint: you will need to use a JOIN to get the album title as well
-    connection.query(`SELECT S.song_id,S.title,S.album_id,A.title AS Album, S.plays
-      FROM Songs S JOIN albums A ON S.album_id = A.album_id
-      ORDER BY S.plays DESC`, (err, data) => {
-      if (err) {
-        console.log(err);
-        res.json({});
-      } else {
-        res.json(data.rows);
-      }
-    });
-  } else {
-    //LIMIT ${n} OFFSET ${m}
-    // TODO (TASK 10): reimplement TASK 9 with pagination
-    // Hint: use LIMIT and OFFSET (see https://www.w3schools.com/php/php_mysql_select_limit.asp)
-    const m = Math.max((page-1) * pageSize,0)
-    const n = pageSize
-    connection.query(`SELECT S.song_id,S.title,S.album_id,A.title AS Album, S.plays
-      FROM Songs S JOIN albums A ON S.album_id = A.album_id
-      ORDER BY S.plays DESC
-      LIMIT ${n} OFFSET ${m}`, (err, data) => {
-      if (err) {
-        console.log(err);
-        res.json({test:"paginated version"});
-      } else {
-        res.json(data.rows);
-      }
-    });
-  }
-}
-
-
-// Route 8: GET /top_albums
-const top_albums = async function(req, res) {
-  // TODO (TASK 11): return the top albums ordered by aggregate number of plays of all songs on the album (descending), with optional pagination (as in route 7)
-  // Hint: you will need to use a JOIN and aggregation to get the total plays of songs in an album
-  const page = req.query.page;
-  // TODO (TASK 8): use the ternary (or nullish) operator to set the pageSize based on the query or default to 10
-  const pageSize = req.query.page_size ?? 10;
-
-  if (!page) {
-    // TODO (TASK 9)): query the database and return all songs ordered by number of plays (descending)
-    // Hint: you will need to use a JOIN to get the album title as well
-    connection.query(`SELECT A.album_id,A.title, SUM(S.plays) as plays
-      FROM Songs S JOIN albums A ON S.album_id = A.album_id
-      GROUP BY A.album_id, A.title
-      ORDER BY plays DESC`, (err, data) => {
-      if (err) {
-        console.log(err);
-        res.json({});
-      } else {
-        res.json(data.rows);
-      }
-    });
-  } else {
-    //LIMIT ${n} OFFSET ${m}
-    // TODO (TASK 10): reimplement TASK 9 with pagination
-    // Hint: use LIMIT and OFFSET (see https://www.w3schools.com/php/php_mysql_select_limit.asp)
-    const m = Math.max((page-1) * pageSize,0)
-    const n = pageSize
-    connection.query(`SELECT A.album_id,A.title, SUM(S.plays) as plays
-      FROM Songs S JOIN albums A ON S.album_id = A.album_id
-      GROUP BY A.album_id, A.title
-      ORDER BY plays DESC
-      LIMIT ${n} OFFSET ${m}`, (err, data) => {
-      if (err) {
-        console.log(err);
-        res.json({test:"paginated version"});
-      } else {
-        res.json(data.rows);
-      }
-    });
-  }
-}
-
-// Route 9: GET /search_songs
-const search_songs = async function(req, res) {
-  // TODO (TASK 12): return all songs that match the given search query with parameters defaulted to those specified in API spec ordered by title (ascending)
-  // Some default parameters have been provided for you, but you will need to fill in the rest
-  const title = req.query.title ?? '%';
-  const durationLow = req.query.duration_low ?? 60;
-  const durationHigh = req.query.duration_high ?? 660;
-
-  const playsLow = req.query.plays_low ?? 0;
-  const playsHigh = req.query.plays_high ?? 1100000000;
-  const danceabilityLow = req.query.danceability_low ?? 0;
-  const danceabilityHigh = req.query.danceability_high ?? 1;
-  const energyLow = req.query.energy_low ?? 0;
-  const energyHigh = req.query.energy_high ?? 1;
-  const valenceLow = req.query.valence_low ?? 0;
-  const valenceHigh = req.query.valence_high ?? 1;
-  const explicit = (req.query.explicit === 'true') ? 1 : 0;
-
-
-  // SELECT *
-  //   FROM Songs S
-  //   WHERE S.title LIKE ${title} 
-  //   AND S.duration >= ${durationLow} 
-  //   AND S.duration <= ${durationHigh} 
-  //   AND S.plays >= ${playsLow}
-  //   AND S.plays <= ${playsHigh} 
-  //   AND S.danceability >= ${danceabilityLow} 
-  //   AND S.danceability <= ${danceabilityHigh} 
-  //   AND S.energy >= ${energyLow} 
-  //   AND S.energy <= ${energyHigh} 
-  //   AND S.valence >= ${valenceLow} 
-  //   AND S.valence <= ${valenceHigh} 
-  //   AND S.explicit <= ${explicit}
-  //   ORDER BY S.title ASC
-  connection.query(`
-    SELECT *
-    FROM Songs S
-    WHERE S.title LIKE '%${title}%' 
-    AND S.duration >= ${durationLow} 
-    AND S.duration <= ${durationHigh} 
-    AND S.plays >= ${playsLow}
-    AND S.plays <= ${playsHigh} 
-    AND S.danceability >= ${danceabilityLow} 
-    AND S.danceability <= ${danceabilityHigh} 
-    AND S.energy >= ${energyLow} 
-    AND S.energy <= ${energyHigh} 
-    AND S.valence >= ${valenceLow} 
-    AND S.valence <= ${valenceHigh} 
-    AND S.explicit <= ${explicit}
-    ORDER BY S.title ASC`, (err, data) => {
+SELECT
+ y.zip,
+ MIN(y.year)                                AS first_year,
+ MAX(y.year)                                AS last_year,
+ MIN(y.avg_ppsf)                            AS starting_ppsf,
+ MAX(y.avg_ppsf)                            AS ending_ppsf,
+ s.avg_ratio                                AS avg_sale_to_list_ratio,
+ round(
+   (
+     (MAX(y.avg_ppsf) - MIN(y.avg_ppsf))
+     / NULLIF(MIN(y.avg_ppsf), 0)
+   ) * 100
+ ) / 100                                   AS ppsf_growth_percent
+FROM mv_yearly_ppsf   y
+JOIN mv_increasing_ppsf i USING (zip)
+JOIN mv_sale_to_list  s USING (zip)
+GROUP BY y.zip, s.avg_ratio
+ORDER BY ppsf_growth_percent DESC
+LIMIT 20;
+  `, (err, data) => {
     if (err) {
       console.log(err);
       res.json({});
@@ -425,17 +387,17 @@ const search_songs = async function(req, res) {
 }
 
 module.exports = {
-  author,
   zip,
   zipPop,
-  zipTemp,
-  zipTempFluct,
-  random,
-  song,
-  album,
-  albums,
-  album_songs,
-  top_songs,
-  top_albums,
-  search_songs,
+  Q1_zipTemp,
+  Q2_weatherCorrelation,
+  Q3_precipitationZones,
+  Q4_affordableClimate,
+  Q5_weatherSafety,
+  Q6_consistentlyAppreciatingAreas,
+  Q7_affordableClimate,
+  Q8_climateZone,
+  Q9_zipTempFluct,
+  Q10_weatherMarketVolatility,
+  Q11_opportunityZones
 }

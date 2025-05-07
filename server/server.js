@@ -15,24 +15,17 @@ app.use(cors({
  */
 app.get('/zip', routes.zip);
 app.get('/zip/population', routes.zipPop);
-app.get('/zip/temperature',routes.zipTemp);
-app.get('/zip/temp/fluct',routes.zipTempFluct);
-
-
-// http://localhost:8080/zip/temp/fluct
-
-/**
- * HW3 ROUTES as examples
- */
-app.get('/author/:type', routes.author);
-app.get('/random', routes.random);
-app.get('/song/:song_id', routes.song);
-app.get('/album/:album_id', routes.album);
-app.get('/albums', routes.albums);
-app.get('/album_songs/:album_id', routes.album_songs);
-app.get('/top_songs', routes.top_songs);
-app.get('/top_albums', routes.top_albums);
-app.get('/search_songs', routes.search_songs);
+app.get('/zip_avg_temp', routes.Q1_zipTemp);
+app.get('/weather_correlation', routes.Q2_weatherCorrelation);
+app.get('/weather_median_correlation', routes.Q3_precipitationZones);
+app.get('/affordable_areas/climate', routes.Q4_affordableClimate);
+app.get('/areas/weather_safety', routes.Q5_weatherSafety);
+app.get('/investment/consistently_appreciating_areas', routes.Q6_consistentlyAppreciatingAreas);
+app.get('/affordable/climate', routes.Q7_affordableClimate);
+app.get('/season/climate_zone', routes.Q8_climateZone);
+app.get('/price_trends/extreme_temperature', routes.Q9_zipTempFluct);
+app.get('/weather_market_volatility', routes.Q10_weatherMarketVolatility);
+app.get('/opportunity_zones', routes.Q11_opportunityZones);
 
 app.listen(config.server_port, () => {
   console.log(`Server running at http://${config.server_host}:${config.server_port}/`)

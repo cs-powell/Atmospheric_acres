@@ -21,7 +21,7 @@ export const getZipTemp = async () => {
 
 export const getZipTempFluct = async () => {
   try {
-    const response = await api.get('/zip/temp/fluct')
+    const response = await api.get('/price_trends/extreme_temperature')
     return response.data
   } catch (error) {
     console.error('Error fetching zip temperature fluctuation data:', error)
