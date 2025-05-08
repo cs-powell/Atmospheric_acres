@@ -17,7 +17,7 @@ app.get('/zip', routes.zip);
 app.get('/zip/population', routes.zipPop);
 app.get('/zip_avg_temp', routes.Q1_zipTemp); //PAGINATION ADDED
 app.get('/weather_correlation', routes.Q2_weatherCorrelation);
-app.get('/weather_median_correlation', routes.Q3_precipitationZones);
+app.get('/weather_median_correlation', routes.Q3_precipitationZones); 
 app.get('/affordable_areas/climate', routes.Q4_affordableClimate); //PAGINATION
 app.get('/areas/weather_safety', routes.Q5_weatherSafety); //PAGINATION 
 app.get('/investment/consistently_appreciating_areas', routes.Q6_consistentlyAppreciatingAreas); //PAGINATION

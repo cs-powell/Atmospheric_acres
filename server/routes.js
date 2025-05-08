@@ -104,7 +104,8 @@ SELECT
 FROM At a
 JOIN Weather w
 ON a.Station = w.STATION
-GROUP BY a.Zip;
+GROUP BY a.Zip
+LIMIT ${n} OFFSET ${m};
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -117,8 +118,8 @@ GROUP BY a.Zip;
 
 const Q3_precipitationZones = async function(req, res) {
   // get bounds from query params or set defaults
-  const precipLowerBound = req.query.lower ?? 1;
-  const precipUpperBound = req.query.upper ?? 3;
+  const precipLowerBound = req.query.lower ?? 0.1;
+  const precipUpperBound = req.query.upper ?? 0.3;
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 100;
   const m = Math.max((page-1) * pageSize,0)
@@ -126,36 +127,50 @@ const Q3_precipitationZones = async function(req, res) {
 
   connection.query(`
     WITH PrecipitationZones AS (
-      SELECT c.zip, c.city, c.state_name,
-              CASE
-                  WHEN AVG(w.PRCP) < ${precipLowerBound} THEN 'Low Precipitation'
-                  WHEN AVG(w.PRCP) BETWEEN ${precipLowerBound} AND ${precipUpperBound} THEN 'Moderate Precipitation'
-                  ELSE 'High Precipitation'
-              END as precipitation_zone,
-              AVG(w.PRCP) as avg_precipitation
-      FROM Census c
-      JOIN At a ON c.zip = a.Zip
-      JOIN Weather w ON a.Station = w.STATION
-      WHERE w.PRCP < 99.99 and w.prcp_attributes NOT LIKE 'I' and w.prcp_attributes NOT LIKE 'H'
-    --                        # filter out bad/invalid precipitation values
-      GROUP BY c.zip, c.city, c.state_name
-    )
-    SELECT pz.precipitation_zone,
-          COUNT(DISTINCT pz.zip) as zip_count,
-          AVG(r.median_sale_price) as avg_median_price,
-          AVG(r.median_sale_price_yoy) as avg_price_change_yoy,
-          AVG(pz.avg_precipitation) as zone_avg_precipitation
-    FROM PrecipitationZones pz
-    JOIN Real_Estate r ON r.region = pz.zip
-    WHERE r.median_sale_price IS NOT NULL
-    GROUP BY pz.precipitation_zone
-    ORDER BY zone_avg_precipitation;
-  `, [precipLowerBound, precipUpperBound], (err, data) => {
+ SELECT
+   c.zip,
+   c.city,
+   c.state_name,
+   CASE
+     WHEN AVG(wm.prcp) < ${precipLowerBound} THEN 'Low Precipitation'
+     WHEN AVG(wm.prcp) BETWEEN ${precipLowerBound} AND ${precipUpperBound} THEN 'Moderate Precipitation'
+     ELSE 'High Precipitation'
+   END AS precipitation_zone,
+   AVG(wm.prcp) AS avg_precipitation
+ FROM census c
+ JOIN at a
+   ON c.zip = a.zip
+ JOIN weather_main wm
+   ON a.station = wm.station
+  AND a.date    = wm.date
+ WHERE
+   wm.prcp < 99.99
+   AND wm.prcp_attributes NOT LIKE 'I'
+   AND wm.prcp_attributes NOT LIKE 'H'
+ GROUP BY
+   c.zip, c.city, c.state_name
+)
+SELECT
+ pz.precipitation_zone,
+ COUNT(DISTINCT pz.zip)             AS zip_count,
+ AVG(rem.median_sale_price)         AS avg_median_price,
+ AVG(rem.median_sale_price_yoy)     AS avg_price_change_yoy,
+ AVG(pz.avg_precipitation)          AS zone_avg_precipitation
+FROM PrecipitationZones pz
+JOIN real_estate_main rem
+ ON rem.region = pz.zip
+WHERE
+ rem.median_sale_price IS NOT NULL
+GROUP BY
+ pz.precipitation_zone
+ORDER BY
+ zone_avg_precipitation;
+  `, (err, data) => {
     if (err) {
       console.log(err);
       res.json({});
     } else {
-      res.json(data.rows);
+      res.json(data.rows[0]);
     }
   });
 }
@@ -222,7 +237,7 @@ LIMIT ${n} OFFSET ${m};
       console.log(err);
       res.json({});
     } else {
-      res.json(data.rows);
+      res.json([data.rows]);
     }
   });
 }
