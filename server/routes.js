@@ -37,7 +37,7 @@ const zip = async function(req, res) {
   const population = req.query.population;
   connection.query(`
     SELECT zip
-    FROM census c;
+    FROM census1 c;
   `, (err, data) => {
     if (err) {
  
@@ -53,7 +53,7 @@ const zipPop = async function(req, res) {
   const population = req.query.population;
   connection.query(`
     SELECT zip
-    FROM census c
+    FROM census1 c
     WHERE c.population > ${population}
   `, (err, data) => {
     if (err) {
@@ -76,7 +76,7 @@ const Q1_zipTemp = async function(req, res) {
     SELECT
 c.zip,
 v.avg_temperature
-FROM Census c
+FROM census1 c
 JOIN avg_temp_by_zip2 v
 ON c.zip = v.zip_code
 ORDER BY
@@ -137,7 +137,7 @@ const Q3_precipitationZones = async function(req, res) {
      ELSE 'High Precipitation'
    END AS precipitation_zone,
    AVG(wm.prcp) AS avg_precipitation
- FROM census c
+ FROM census1 c
  JOIN at a
    ON c.zip = a.zip
  JOIN weather_main wm
@@ -190,7 +190,7 @@ w.avg_temp         AS avg_temperature,
 w.avg_prcp         AS avg_precipitation
 FROM mv_zip_price2    p
 JOIN mv_zip_weather2 w USING (zip)
-JOIN Census         c ON c.zip = p.zip
+JOIN census1         c ON c.zip = p.zip
 ORDER BY p.avg_price
 LIMIT ${n} OFFSET ${m};
   `, (err, data) => {
@@ -216,7 +216,7 @@ c.state_name,
 AVG(wm.temp)                           AS avg_temperature,
 AVG(wm.prcp)                           AS avg_precipitation,
 SUM(CASE WHEN wm.frshtt > 0 THEN 1 ELSE 0 END) AS extreme_weather_events
-FROM census c
+FROM census1 c
 JOIN at a
 ON c.zip = a.zip
 JOIN weather_main wm
@@ -288,7 +288,7 @@ const Q7_affordableClimate = async function(req, res) {
    c.state_id,
    r.median_sale_price
  FROM Real_Estate_Filtered r
- JOIN Census c
+ JOIN census1 c
    ON r.region = c.zip
 ),
 WeatherJoin AS (
@@ -327,7 +327,6 @@ GROUP BY
 ORDER BY
  price_per_degree
 LIMIT ${n} OFFSET ${m};
-;
 
   `, (err, data) => {
     if (err) {
@@ -417,7 +416,7 @@ PriceTrends AS (
    c.zip,
    AVG(rem.median_sale_price)        AS avg_price
  FROM real_estate_main rem
- JOIN census c
+ JOIN census1 c
    ON rem.region = c.zip
  WHERE
    rem.median_sale_price IS NOT NULL
