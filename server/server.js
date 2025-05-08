@@ -15,17 +15,17 @@ app.use(cors({
  */
 app.get('/zip', routes.zip);
 app.get('/zip/population', routes.zipPop);
-app.get('/zip_avg_temp', routes.Q1_zipTemp);
+app.get('/zip_avg_temp', routes.Q1_zipTemp); //PAGINATION ADDED
 app.get('/weather_correlation', routes.Q2_weatherCorrelation);
 app.get('/weather_median_correlation', routes.Q3_precipitationZones);
-app.get('/affordable_areas/climate', routes.Q4_affordableClimate);
-app.get('/areas/weather_safety', routes.Q5_weatherSafety);
-app.get('/investment/consistently_appreciating_areas', routes.Q6_consistentlyAppreciatingAreas);
-app.get('/affordable/climate', routes.Q7_affordableClimate);
-app.get('/season/climate_zone', routes.Q8_climateZone);
-app.get('/price_trends/extreme_temperature', routes.Q9_zipTempFluct);
-app.get('/weather_market_volatility', routes.Q10_weatherMarketVolatility);
-app.get('/opportunity_zones', routes.Q11_opportunityZones);
+app.get('/affordable_areas/climate', routes.Q4_affordableClimate); //PAGINATION
+app.get('/areas/weather_safety', routes.Q5_weatherSafety); //PAGINATION 
+app.get('/investment/consistently_appreciating_areas', routes.Q6_consistentlyAppreciatingAreas); //PAGINATION
+app.get('/affordable/climate', routes.Q7_affordableClimate); //PAGINATION
+app.get('/season/climate_zone', routes.Q8_climateZone); // PAGINATION 
+app.get('/price_trends/extreme_temperature', routes.Q9_zipTempFluct); //PAGINATION
+app.get('/weather_market_volatility', routes.Q10_weatherMarketVolatility); //PAGINATION 
+app.get('/opportunity_zones', routes.Q11_opportunityZones); //PAGINATION
 
 app.listen(config.server_port, () => {
   console.log(`Server running at http://${config.server_host}:${config.server_port}/`)

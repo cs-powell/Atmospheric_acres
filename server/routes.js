@@ -68,14 +68,20 @@ const zipPop = async function(req, res) {
 //Main Routes
 
 const Q1_zipTemp = async function(req, res) {
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 100;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
   connection.query(`
     SELECT
-      a.Zip                AS zip_code,
-      AVG(w.TEMP)          AS avg_temperature
-    FROM At a
-    JOIN Weather w
-    ON a.Station = w.STATION
-    GROUP BY a.Zip;
+c.zip,
+v.avg_temperature
+FROM Census c
+JOIN avg_temp_by_zip2 v
+ON c.zip = v.zip_code
+ORDER BY
+v.avg_temperature DESC
+LIMIT ${n} OFFSET ${m};
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -87,6 +93,10 @@ const Q1_zipTemp = async function(req, res) {
 }
 
 const Q2_weatherCorrelation = async function(req, res) { // TODO!!! query needs to be fixed
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 100;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
   connection.query(`
 SELECT
   a.Zip                AS zip_code,
@@ -109,6 +119,10 @@ const Q3_precipitationZones = async function(req, res) {
   // get bounds from query params or set defaults
   const precipLowerBound = req.query.lower ?? 1;
   const precipUpperBound = req.query.upper ?? 3;
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 100;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
 
   connection.query(`
     WITH PrecipitationZones AS (
@@ -147,19 +161,23 @@ const Q3_precipitationZones = async function(req, res) {
 }
 
 const Q4_affordableClimate = async function(req, res) {
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 100;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
   connection.query(`
     SELECT
-      c.zip,
-      c.city,
-      c.state_name,
-      p.avg_price        AS avg_median_price,
-      w.avg_temp         AS avg_temperature,
-      w.avg_prcp         AS avg_precipitation
-    FROM mv_zip_price    p
-    JOIN mv_zip_weather w  USING (zip)
-    JOIN Census         c  ON c.zip = p.zip
-    ORDER BY p.avg_price ASC
-    LIMIT 20;
+c.zip,
+c.city,
+c.state_name,
+p.avg_price        AS avg_median_price,
+w.avg_temp         AS avg_temperature,
+w.avg_prcp         AS avg_precipitation
+FROM mv_zip_price2    p
+JOIN mv_zip_weather2 w USING (zip)
+JOIN Census         c ON c.zip = p.zip
+ORDER BY p.avg_price
+LIMIT ${n} OFFSET ${m};
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -171,19 +189,34 @@ const Q4_affordableClimate = async function(req, res) {
 }
 
 const Q5_weatherSafety = async function(req, res) {
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 100;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
   connection.query(`
-    SELECT c.zip, c.city, c.state_name,
-      AVG(w.TEMP) as avg_temperature,
-      AVG(w.PRCP) as avg_precipitation,
-      SUM(CASE WHEN w.FRSHTT > 0 THEN 1 ELSE 0 END) as extreme_weather_events
-    FROM Census c
-    JOIN At a ON c.zip = a.Zip
-    JOIN Weather w ON a.Station = w.STATION
-    WHERE w.PRCP < 99.99
-    GROUP BY c.zip, c.city, c.state_name
-    HAVING AVG(w.TEMP) BETWEEN 50 AND 80
-    ORDER BY extreme_weather_events, avg_temperature DESC
-    LIMIT 25;
+    SELECT
+c.zip,
+c.city,
+c.state_name,
+AVG(wm.temp)                           AS avg_temperature,
+AVG(wm.prcp)                           AS avg_precipitation,
+SUM(CASE WHEN wm.frshtt > 0 THEN 1 ELSE 0 END) AS extreme_weather_events
+FROM census c
+JOIN at a
+ON c.zip = a.zip
+JOIN weather_main wm
+ON a.station = wm.station
+AND a.date    = wm.date
+WHERE
+wm.prcp < 99.99
+GROUP BY
+c.zip, c.city, c.state_name
+HAVING
+AVG(wm.temp) BETWEEN 50 AND 80
+ORDER BY
+extreme_weather_events,
+avg_temperature DESC
+LIMIT ${n} OFFSET ${m};
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -195,20 +228,28 @@ const Q5_weatherSafety = async function(req, res) {
 }
 
 const Q6_consistentlyAppreciatingAreas = async function(req, res) {
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 100;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
   connection.query(`
-    SELECT
-      yp.zip,
-      COUNT(*)            AS years_tracked,
-      MIN(yp.avg_price)   AS starting_price,
-      MAX(yp.avg_price)   AS latest_price,
-      fw.avg_temp,
-      fw.avg_precip
-    FROM mv_yearly_prices yp
-    JOIN mv_favorable_weather fw
-    ON yp.zip = fw.zip
-    GROUP BY yp.zip, fw.avg_temp, fw.avg_precip
-    ORDER BY latest_price DESC
-    LIMIT 20;
+   SELECT
+ yp.zip,
+ COUNT(*)                   AS years_tracked,
+ MIN(yp.avg_price)          AS starting_price,
+ MAX(yp.avg_price)          AS latest_price,
+ fw.avg_temp,
+ fw.avg_precip
+FROM mv_yearly_prices2   yp
+JOIN mv_favorable_weather2 fw
+ ON yp.zip = fw.zip
+GROUP BY
+ yp.zip,
+ fw.avg_temp,
+ fw.avg_precip
+ORDER BY
+ latest_price DESC
+LIMIT ${n} OFFSET ${m};
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -220,32 +261,59 @@ const Q6_consistentlyAppreciatingAreas = async function(req, res) {
 }
 
 const Q7_affordableClimate = async function(req, res) {
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 20;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
   connection.query(`
-    WITH RealEstateJoin AS (
-    SELECT c.zip, c.city, c.state_id, r.median_sale_price
-    FROM Real_Estate_Filtered r
-    JOIN Census c ON r.region = c.zip
-    ),
-    WeatherJoin AS (
-    SELECT a.zip, w.temp, w.prcp
-    FROM Weather_Filtered w
-    JOIN At a ON w.station = a.station AND w.date = a.date
-    ),
-    Combined AS (
-    SELECT r.zip, r.city, r.state_id,
-            r.median_sale_price, w.temp, w.prcp
-    FROM RealEstateJoin r
-    JOIN WeatherJoin w ON r.zip = w.zip
-    )
-    SELECT zip, city, state_id,
-          AVG(median_sale_price) AS avg_sale_price,
-          AVG(temp) AS avg_temp,
-          AVG(prcp) AS avg_precip,
-          AVG(median_sale_price) / NULLIF(AVG(temp), 0) AS price_per_degree
-    FROM Combined
-    GROUP BY zip, city, state_id
-    ORDER BY price_per_degree
-    LIMIT 20;
+  WITH RealEstateJoin AS (
+ SELECT
+   c.zip,
+   c.city,
+   c.state_id,
+   r.median_sale_price
+ FROM Real_Estate_Filtered r
+ JOIN Census c
+   ON r.region = c.zip
+),
+WeatherJoin AS (
+ SELECT
+   a.zip,
+   w.temp,
+   w.prcp
+ FROM Weather_Filtered w
+ JOIN At a
+   ON w.station = a.station
+  AND w.date    = a.date
+),
+Combined AS (
+ SELECT
+   r.zip,
+   r.city,
+   r.state_id,
+   r.median_sale_price,
+   w.temp,
+   w.prcp
+ FROM RealEstateJoin r
+ JOIN WeatherJoin w
+   ON r.zip = w.zip
+)
+SELECT
+ zip,
+ city,
+ state_id,
+ AVG(median_sale_price)                      AS avg_sale_price,
+ AVG(temp)                                   AS avg_temp,
+ AVG(prcp)                                   AS avg_precip,
+ AVG(median_sale_price) / NULLIF(AVG(temp),0) AS price_per_degree
+FROM Combined
+GROUP BY
+ zip, city, state_id
+ORDER BY
+ price_per_degree
+LIMIT ${n} OFFSET ${m};
+;
+
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -257,30 +325,46 @@ const Q7_affordableClimate = async function(req, res) {
 }
 
 const Q8_climateZone = async function(req, res) {
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 100;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
   connection.query(`
-    SELECT
-      re.region             AS zip_code,
-      re.period_begin,
-      re.period_end,
-      re.new_listings,
-    ROUND(AVG(w.temp) * 100) / 100   AS avg_temp,
-    ROUND(SUM(w.prcp) * 100) / 100   AS total_prcp
-    FROM Real_Estate AS re
-    JOIN At AS a
-      ON re.region = a.zip
-      AND a.date BETWEEN re.period_begin AND re.period_end
-    JOIN WEATHER AS w
-      ON w.station = a.station
-      AND w.date = a.date
-    WHERE re.region_type = 'zip code'
-    GROUP BY
-      re.region,
-      re.period_begin,
-      re.period_end,
-      re.new_listings
-    ORDER BY
-      re.region,
-      re.period_begin;
+   SELECT
+ re.region               AS zip_code,
+ re.period_begin,
+ peri.period_end,
+ re.new_listings,
+ ROUND(AVG(wm.temp) * 100) / 100    AS avg_temp,
+ ROUND(SUM(wm.prcp) * 100) / 100    AS total_prcp
+FROM real_estate_main re
+ -- bring in the period_end for your date-range join
+ JOIN period_info peri
+   ON re.period_begin = peri.period_begin
+
+
+ -- join to At on zip + date range
+ JOIN At a
+   ON re.region = a.zip
+  AND a.date BETWEEN re.period_begin AND peri.period_end
+
+
+ -- join to the normalized weather table
+ JOIN weather_main wm
+   ON wm.station = a.station
+  AND wm.date    = a.date
+WHERE
+ re.region_type = 'zip code'
+GROUP BY
+ re.region,
+ re.period_begin,
+ peri.period_end,
+ re.new_listings
+ORDER BY
+ re.region,
+ re.period_begin
+LIMIT ${n} OFFSET ${m};
+
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -292,37 +376,55 @@ const Q8_climateZone = async function(req, res) {
 }
 
 const Q9_zipTempFluct = async function(req, res) {
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 100;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
   connection.query(`
 WITH TempFluctuations AS (
-   SELECT
-       a.zip AS zip,
-       (MAX(w.temp) - MIN(w.temp)) AS temp_range,
-       AVG(w.temp) AS avg_temp
-   FROM weather w
-   JOIN at a ON w.station = a.station
-   WHERE w.temp IS NOT NULL
-   GROUP BY a.zip
-   HAVING (MAX(w.temp) - MIN(w.temp)) > 40
+ SELECT
+   a.zip                              AS zip,
+   (MAX(wm.temp) - MIN(wm.temp))     AS temp_range,
+   AVG(wm.temp)                      AS avg_temp
+ FROM weather_main wm
+ JOIN at a
+   ON wm.station = a.station         -- ← only join on station, _not_ date
+ WHERE
+   wm.temp IS NOT NULL
+ GROUP BY
+   a.zip
+ HAVING
+   (MAX(wm.temp) - MIN(wm.temp)) > 40
 ),
 PriceTrends AS (
-   SELECT
-       SUBSTRING(r.period_begin, 1, 7) AS year_month,
-       c.zip,
-       AVG(r.median_sale_price) AS avg_price
-   FROM real_estate r
-   JOIN census c ON r.region = c.zip
-   WHERE r.median_sale_price IS NOT NULL
-   GROUP BY year_month, c.zip
+ SELECT
+   SUBSTRING(rem.period_begin, 1, 7) AS year_month,
+   c.zip,
+   AVG(rem.median_sale_price)        AS avg_price
+ FROM real_estate_main rem
+ JOIN census c
+   ON rem.region = c.zip
+ WHERE
+   rem.median_sale_price IS NOT NULL
+ GROUP BY
+   year_month, c.zip
 )
 SELECT
-   p.year_month,
-   tf.zip,
-   tf.temp_range,
-   tf.avg_temp,
-   p.avg_price
+ p.year_month,
+ tf.zip,
+ tf.temp_range,
+ tf.avg_temp,
+ p.avg_price
 FROM PriceTrends p
-JOIN TempFluctuations tf ON p.zip = tf.zip
-ORDER BY p.year_month, tf.zip;
+JOIN TempFluctuations tf
+ ON p.zip = tf.zip
+ORDER BY
+ p.year_month,
+ tf.zip
+ LIMIT ${n} OFFSET ${m};
+
+
+
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -334,17 +436,22 @@ ORDER BY p.year_month, tf.zip;
 }
 
 const Q10_weatherMarketVolatility = async function(req, res) {
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 100;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
   connection.query(`
 SELECT
  t.zip,
  t.temp_stddev,
  p.price_stddev,
- round((t.temp_stddev / NULLIF(p.price_stddev, 0)) * 100) / 100
-   AS temp_to_price_volatility_ratio
-FROM mv_temp_volatility t
-JOIN mv_price_volatility p USING (zip)
+ROUND((t.temp_stddev / NULLIF(p.price_stddev, 0)) * 10000) / 10000 AS temp_to_price_volatility_ratio
+FROM mv_temp_volatility2 t
+JOIN mv_price_volatility2 p USING (zip)
 ORDER BY temp_to_price_volatility_ratio DESC
-LIMIT 30;
+ LIMIT ${n} OFFSET ${m};
+;
+
   `, (err, data) => {
     if (err) {
       console.log(err);
@@ -356,26 +463,33 @@ LIMIT 30;
 }
 
 const Q11_opportunityZones = async function(req, res) {
+  const page = req.query.page ?? 1;
+  const pageSize = req.query.page_size ?? 100;
+  const m = Math.max((page-1) * pageSize,0)
+  const n = pageSize
   connection.query(`
 SELECT
  y.zip,
- MIN(y.year)                                AS first_year,
- MAX(y.year)                                AS last_year,
- MIN(y.avg_ppsf)                            AS starting_ppsf,
- MAX(y.avg_ppsf)                            AS ending_ppsf,
- s.avg_ratio                                AS avg_sale_to_list_ratio,
- round(
+ MIN(y.year)                           AS first_year,
+ MAX(y.year)                           AS last_year,
+ MIN(y.avg_ppsf)                       AS starting_ppsf,
+ MAX(y.avg_ppsf)                       AS ending_ppsf,
+ s.avg_ratio                           AS avg_sale_to_list_ratio,
+ ROUND(
    (
      (MAX(y.avg_ppsf) - MIN(y.avg_ppsf))
      / NULLIF(MIN(y.avg_ppsf), 0)
    ) * 100
- ) / 100                                   AS ppsf_growth_percent
-FROM mv_yearly_ppsf   y
-JOIN mv_increasing_ppsf i USING (zip)
-JOIN mv_sale_to_list  s USING (zip)
-GROUP BY y.zip, s.avg_ratio
-ORDER BY ppsf_growth_percent DESC
-LIMIT 20;
+ ) / 100                                AS ppsf_growth_percent
+FROM mv_yearly_ppsf2   y
+JOIN mv_increasing_ppsf2 i USING (zip)
+JOIN mv_sale_to_list2  s USING (zip)
+GROUP BY
+ y.zip,
+ s.avg_ratio
+ORDER BY
+ ppsf_growth_percent DESC
+ LIMIT ${n} OFFSET ${m};
   `, (err, data) => {
     if (err) {
       console.log(err);
