@@ -102,6 +102,7 @@ export default function Listings() {
   const filteredProperties = properties.filter(property => {
     if (selectedView === 'all') return true
     if (selectedView === 'safe') {
+      // console.log(weatherSafety.some(safe => safe.zip === property.zip))
       return weatherSafety.some(safe => safe.zip === property.zip)
     }
     if (selectedView === 'affordable') {
