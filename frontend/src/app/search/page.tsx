@@ -9,8 +9,6 @@ export default function Search() {
     location: '',
     priceMin: '',
     priceMax: '',
-    bedrooms: '',
-    bathrooms: '',
     tempMin: '',
     tempMax: '',
     precipitation: '',
@@ -38,9 +36,14 @@ export default function Search() {
   }
 
   const handleSearch = () => {
-    if (filters.location.trim()) {
-      router.push(`/listings?query=${encodeURIComponent(filters.location.trim())}`);
-    }
+    const params = new URLSearchParams();
+    if (filters.location.trim()) params.append('query', filters.location.trim());
+    if (filters.priceMin) params.append('priceMin', filters.priceMin);
+    if (filters.priceMax) params.append('priceMax', filters.priceMax);
+    if (filters.tempMin) params.append('tempMin', filters.tempMin);
+    if (filters.tempMax) params.append('tempMax', filters.tempMax);
+    if (filters.precipitation) params.append('precipitation', filters.precipitation);
+    router.push(`/listings?${params.toString()}`);
   };
 
   return (
@@ -88,30 +91,6 @@ export default function Search() {
                   onChange={handleFilterChange}
                   className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                   placeholder="Max"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Bedrooms</label>
-                <input
-                  type="number"
-                  name="bedrooms"
-                  value={filters.bedrooms}
-                  onChange={handleFilterChange}
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  placeholder="Min"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Bathrooms</label>
-                <input
-                  type="number"
-                  name="bathrooms"
-                  value={filters.bathrooms}
-                  onChange={handleFilterChange}
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                  placeholder="Min"
                 />
               </div>
             </div>

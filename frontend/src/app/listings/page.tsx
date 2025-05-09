@@ -55,6 +55,14 @@ export default function Listings() {
   const [selectedView, setSelectedView] = useState<'all' | 'safe' | 'affordable'>('all')
   const searchParams = useSearchParams();
   const query = searchParams.get('query')?.toLowerCase() || '';
+  const priceMin = Number(searchParams.get('priceMin')) || null;
+  const priceMax = Number(searchParams.get('priceMax')) || null;
+  const tempMin = Number(searchParams.get('tempMin')) || null;
+  const tempMax = Number(searchParams.get('tempMax')) || null;
+  const precipitationParam = searchParams.get('precipitation');
+  const precipitation = precipitationParam !== null && precipitationParam !== '' ? Number(precipitationParam) : null;
+  // const bedrooms = Number(searchParams.get('bedrooms')) || null;
+  // const bathrooms = Number(searchParams.get('bathrooms')) || null;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -103,12 +111,26 @@ export default function Listings() {
   }, [])
 
   const filteredProperties = properties.filter(property => {
-    // always apply query filter if present
+    // always apply query filter if present (zip, city, or state_name)
     const matchesQuery = !query ||
       property.zip.toLowerCase().includes(query) ||
-      property.city.toLowerCase().includes(query);
+      property.city.toLowerCase().includes(query) ||
+      property.state_name.toLowerCase().includes(query);
 
     if (!matchesQuery) return false;
+
+    // price filter
+    if (priceMin !== null && property.avg_median_price < priceMin) return false;
+    if (priceMax !== null && property.avg_median_price > priceMax) return false;
+
+    // temp filter
+    if (tempMin !== null && property.avg_temperature < tempMin) return false;
+    if (tempMax !== null && property.avg_temperature > tempMax) return false;
+
+    // precipitation filter
+    if (precipitation !== null && property.avg_precipitation > precipitation) return false;
+
+    // bedrooms and bathrooms are not available in PropertyData, so skip!!!
 
     // apply selectedView filter
     if (selectedView === 'safe') {
@@ -191,7 +213,12 @@ export default function Listings() {
         </button>
       </div>
 
-      {view === 'grid' ? (
+      {filteredProperties.length === 0 ? (
+        <div className="text-center py-12">
+          <h2 className="text-2xl font-semibold mb-4">No results found</h2>
+          <p className="text-gray-600">Try adjusting your search or filter criteria.</p>
+        </div>
+      ) : view === 'grid' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredProperties.map((property) => (
             <div key={property.zip} className="bg-white rounded-lg shadow-md overflow-hidden">
