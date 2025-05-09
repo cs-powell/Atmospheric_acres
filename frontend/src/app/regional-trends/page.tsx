@@ -1,7 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { getZipTempFluct } from '@/services/api'
+import { 
+  getZipTempFluct,
+  getOpportunityZones,
+  getConsistentlyAppreciatingAreas
+} from '@/services/api'
 import {
   LineChart,
   Line,
@@ -10,7 +14,9 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer
+  ResponsiveContainer,
+  BarChart,
+  Bar
 } from 'recharts'
 
 interface TrendData {
@@ -21,8 +27,31 @@ interface TrendData {
   avg_price: number
 }
 
+interface OpportunityZoneData {
+  zip: string
+  first_year: number
+  last_year: number
+  starting_ppsf: number
+  ending_ppsf: number
+  avg_ratio: number
+  ppsf_growth_percent: number
+  avg_temp: number
+  avg_precip: number
+}
+
+interface AppreciatingAreaData {
+  zip: string
+  years_tracked: number
+  starting_price: number
+  latest_price: number
+  avg_temp: number
+  avg_precip: number
+}
+
 export default function RegionalTrends() {
   const [trendData, setTrendData] = useState<TrendData[]>([])
+  const [opportunityZones, setOpportunityZones] = useState<OpportunityZoneData[]>([])
+  const [appreciatingAreas, setAppreciatingAreas] = useState<AppreciatingAreaData[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedZip, setSelectedZip] = useState<string | null>(null)
@@ -30,10 +59,21 @@ export default function RegionalTrends() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const data = await getZipTempFluct()
-        setTrendData(data)
-        if (data.length > 0) {
-          setSelectedZip(data[0].zip)
+        setLoading(true)
+        setError(null)
+        
+        const [trends, opportunities, appreciating] = await Promise.all([
+          getZipTempFluct(),
+          getOpportunityZones(),
+          getConsistentlyAppreciatingAreas()
+        ])
+
+        setTrendData(trends)
+        setOpportunityZones(opportunities)
+        setAppreciatingAreas(appreciating)
+        
+        if (trends.length > 0) {
+          setSelectedZip(trends[0].zip)
         }
       } catch (err) {
         setError('Failed to fetch regional trends data')
@@ -152,6 +192,50 @@ export default function RegionalTrends() {
           </div>
         </div>
 
+        {/* Opportunity Zones */}
+        <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+          <h2 className="text-xl font-semibold mb-4">Top Opportunity Zones</h2>
+          <div className="h-[400px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={opportunityZones.slice(0, 10)}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="zip" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="ppsf_growth_percent" fill="#8884d8" name="Price Growth (%)" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Consistently Appreciating Areas */}
+        <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+          <h2 className="text-xl font-semibold mb-4">Consistently Appreciating Areas</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {appreciatingAreas.slice(0, 3).map((area) => (
+              <div key={area.zip} className="p-4 bg-gray-50 rounded-lg">
+                <h3 className="font-semibold mb-2">ZIP: {area.zip}</h3>
+                <p className="text-sm text-gray-600">
+                  Years Tracked: {area.years_tracked}
+                </p>
+                <p className="text-sm text-gray-600">
+                  Starting Price: ${Math.round(area.starting_price).toLocaleString()}
+                </p>
+                <p className="text-sm text-gray-600">
+                  Latest Price: ${Math.round(area.latest_price).toLocaleString()}
+                </p>
+                <p className="text-sm text-gray-600">
+                  Average Temperature: {Math.round(area.avg_temp)}°F
+                </p>
+                <p className="text-sm text-gray-600">
+                  Average Precipitation: {area.avg_precip.toFixed(1)} inches
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Summary Statistics */}
         <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
           <h2 className="text-xl font-semibold mb-4">Regional Insights</h2>
@@ -161,7 +245,7 @@ export default function RegionalTrends() {
               <p className="text-sm text-gray-600">
                 {selectedZip 
                   ? `Properties in ZIP ${selectedZip} show ${filteredData[0]?.temp_range > 40 ? 'high' : 'moderate'} temperature variation`
-                  : 'TODO'}
+                  : 'Select a ZIP code to view temperature impact'}
               </p>
             </div>
             <div className="p-4 bg-gray-50 rounded-lg">
@@ -169,7 +253,7 @@ export default function RegionalTrends() {
               <p className="text-sm text-gray-600">
                 {selectedZip
                   ? `Average property value in ZIP ${selectedZip}: $${Math.round(filteredData[0]?.avg_price).toLocaleString()}`
-                  : 'TODO'}
+                  : 'Select a ZIP code to view price trends'}
               </p>
             </div>
             <div className="p-4 bg-gray-50 rounded-lg">
@@ -177,7 +261,7 @@ export default function RegionalTrends() {
               <p className="text-sm text-gray-600">
                 {selectedZip
                   ? `Market shows ${filteredData[0]?.temp_range > 40 ? 'high' : 'moderate'} sensitivity to temperature changes`
-                  : 'TODO'}
+                  : 'Select a ZIP code to view market stability'}
               </p>
             </div>
           </div>

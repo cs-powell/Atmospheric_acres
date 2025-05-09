@@ -167,10 +167,15 @@ ORDER BY
  zone_avg_precipitation;
   `, (err, data) => {
     if (err) {
-      console.log(err);
-      res.json({});
+      console.log('Error in precipitation zones query:', err);
+      res.json([]);
     } else {
-      res.json(data.rows[0]);
+      console.log('Raw database response:', data);
+      console.log('Data rows:', data.rows);
+      // return an array
+      const result = Array.isArray(data.rows) ? data.rows : [data.rows];
+      console.log('Final response:', result);
+      res.json(result);
     }
   });
 }
@@ -514,6 +519,100 @@ ORDER BY
   });
 }
 
+const search = async function(req, res) {
+  const {
+    location,
+    priceMin,
+    priceMax,
+    bedrooms,
+    bathrooms,
+    tempMin,
+    tempMax,
+    precipitation
+  } = req.query;
+
+  // build WHERE clause based on provided filters
+  const conditions = [];
+  const params = [];
+  let paramIndex = 1;
+
+  if (location) {
+    conditions.push(`c.zip = $${paramIndex}`);
+    params.push(location);
+    paramIndex++;
+  }
+
+  if (priceMin) {
+    conditions.push(`rem.median_sale_price >= $${paramIndex}`);
+    params.push(priceMin);
+    paramIndex++;
+  }
+
+  if (priceMax) {
+    conditions.push(`rem.median_sale_price <= $${paramIndex}`);
+    params.push(priceMax);
+    paramIndex++;
+  }
+
+  if (tempMin) {
+    conditions.push(`wm.temp >= $${paramIndex}`);
+    params.push(tempMin);
+    paramIndex++;
+  }
+
+  if (tempMax) {
+    conditions.push(`wm.temp <= $${paramIndex}`);
+    params.push(tempMax);
+    paramIndex++;
+  }
+
+  if (precipitation) {
+    conditions.push(`wm.prcp <= $${paramIndex}`);
+    params.push(precipitation);
+    paramIndex++;
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+  const query = `
+    WITH WeatherStats AS (
+      SELECT 
+        a.zip,
+        AVG(wm.temp) as avg_temperature,
+        AVG(wm.prcp) as avg_precipitation
+      FROM at a
+      JOIN weather_main wm ON a.station = wm.station AND a.date = wm.date
+      WHERE wm.prcp < 99.99
+      GROUP BY a.zip
+    )
+    SELECT DISTINCT
+      c.zip,
+      c.city,
+      c.state_name,
+      rem.median_sale_price as avg_median_price,
+      ws.avg_temperature,
+      ws.avg_precipitation
+    FROM census1 c
+    JOIN real_estate_main rem ON c.zip = rem.region
+    JOIN WeatherStats ws ON c.zip = ws.zip
+    ${whereClause}
+    ORDER BY rem.median_sale_price
+  `;
+
+  console.log('Search query:', query);
+  console.log('Query parameters:', params);
+
+  connection.query(query, params, (err, data) => {
+    if (err) {
+      console.log('Error in search query:', err);
+      res.status(500).json({ error: 'Failed to search properties' });
+    } else {
+      console.log('Search results:', data.rows);
+      res.json(data.rows);
+    }
+  });
+};
+
 module.exports = {
   zip,
   zipPop,
@@ -527,5 +626,6 @@ module.exports = {
   Q8_climateZone,
   Q9_zipTempFluct,
   Q10_weatherMarketVolatility,
-  Q11_opportunityZones
+  Q11_opportunityZones,
+  search
 }

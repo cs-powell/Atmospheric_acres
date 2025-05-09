@@ -1,8 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { searchProperties } from '@/services/api'
+import { useRouter } from 'next/navigation'
 
 export default function Search() {
+  const router = useRouter()
   const [filters, setFilters] = useState({
     location: '',
     priceMin: '',
@@ -14,12 +17,49 @@ export default function Search() {
     precipitation: '',
   })
 
+  useEffect(() => {
+    // check if there's a search query from home page
+    const homeSearchQuery = localStorage.getItem('homeSearchQuery')
+    if (homeSearchQuery) {
+      setFilters(prev => ({
+        ...prev,
+        location: homeSearchQuery
+      }))
+      // clear stored query
+      localStorage.removeItem('homeSearchQuery')
+    }
+  }, [])
+
   const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     setFilters(prev => ({
       ...prev,
       [name]: value
     }))
+  }
+
+  const handleSearch = async () => {
+    try {
+      // convert string values to numbers where appropriate
+      const searchParams = {
+        ...filters,
+        priceMin: filters.priceMin ? Number(filters.priceMin) : undefined,
+        priceMax: filters.priceMax ? Number(filters.priceMax) : undefined,
+        bedrooms: filters.bedrooms ? Number(filters.bedrooms) : undefined,
+        bathrooms: filters.bathrooms ? Number(filters.bathrooms) : undefined,
+        tempMin: filters.tempMin ? Number(filters.tempMin) : undefined,
+        tempMax: filters.tempMax ? Number(filters.tempMax) : undefined,
+        precipitation: filters.precipitation ? Number(filters.precipitation) : undefined,
+      }
+
+      const results = await searchProperties(searchParams)
+      // store results in localStorage for listings page to use
+      localStorage.setItem('searchResults', JSON.stringify(results))
+      // nav to listings page
+      router.push('/listings')
+    } catch (error) {
+      console.error('Error searching properties:', error)
+    }
   }
 
   return (
@@ -138,7 +178,9 @@ export default function Search() {
       </div>
 
       <div className="flex justify-end">
-        <button className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700">
+        <button 
+          onClick={handleSearch}
+          className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700">
           Search Properties
         </button>
       </div>
