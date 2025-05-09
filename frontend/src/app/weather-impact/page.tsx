@@ -2,30 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import { 
-  getWeatherCorrelation,
   getPrecipitationZones,
   getWeatherMarketVolatility,
   getZipTemp,
   getClimateZone
 } from '@/services/api'
-import { Scatter } from 'react-chartjs-2'
-import {
-  Chart as ChartJS,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Tooltip,
-  Legend,
-} from 'chart.js'
-
-ChartJS.register(LinearScale, PointElement, LineElement, Tooltip, Legend)
-
-interface WeatherData {
-  zip_code: string
-  avg_temperature: number
-  avg_precipitation: number
-  median_sale_price: number
-}
 
 interface PrecipitationZoneData {
   precipitation_zone: string
@@ -58,15 +39,12 @@ interface ClimateZoneData {
 
 export default function WeatherImpact() {
   const [selectedMetric, setSelectedMetric] = useState<'temperature' | 'precipitation'>('temperature')
-  const [weatherData, setWeatherData] = useState<WeatherData[]>([])
   const [precipitationZones, setPrecipitationZones] = useState<PrecipitationZoneData[]>([])
   const [marketVolatility, setMarketVolatility] = useState<MarketVolatilityData[]>([])
   const [zipTemps, setZipTemps] = useState<ZipTempData[]>([])
   const [climateZones, setClimateZones] = useState<ClimateZoneData[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [tempCorrelation, setTempCorrelation] = useState<{temperature: number, property_value: number}[]>([])
-  const [precipCorrelation, setPrecipCorrelation] = useState<{precipitation: number, property_value: number}[]>([])
 
   useEffect(() => {
     const fetchData = async () => {
@@ -75,29 +53,16 @@ export default function WeatherImpact() {
         setError(null)
         
         const [
-          weatherCorr, 
           precipZones, 
           volatility,
           zipTempData,
           climateZoneData
         ] = await Promise.all([
-          getWeatherCorrelation(),
           getPrecipitationZones(),
           getWeatherMarketVolatility(),
           getZipTemp(),
           getClimateZone()
         ])
-
-        // set weather data
-        if (Array.isArray(weatherCorr)) {
-          const processedData = weatherCorr.map(item => ({
-            zip_code: item.zip_code,
-            avg_temperature: item.avg_temperature,
-            avg_precipitation: 0,
-            median_sale_price: 300000
-          }))
-          setWeatherData(processedData)
-        }
 
         // process and set precipitation zones
         if (precipZones) {
@@ -149,94 +114,23 @@ export default function WeatherImpact() {
     fetchData()
   }, [])
 
-  useEffect(() => {
-    const fetchCorrelationData = async () => {
-      try {
-        const weatherCorr = await getWeatherCorrelation();
-        if (Array.isArray(weatherCorr)) {
-          // Transform the data into the format needed for the charts
-          const tempData = weatherCorr.map(item => ({
-            temperature: item.avg_temperature,
-            property_value: item.median_sale_price
-          }));
-          const precipData = weatherCorr.map(item => ({
-            precipitation: item.avg_precipitation,
-            property_value: item.median_sale_price
-          }));
-          setTempCorrelation(tempData);
-          setPrecipCorrelation(precipData);
-        }
-      } catch (error) {
-        console.error('Error fetching correlation data:', error);
-      }
-    };
-
-    fetchCorrelationData();
-  }, []);
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-xl">Loading weather impact data...</div>
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading weather impact data...</p>
+        </div>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-xl text-red-600">{error}</div>
+      <div className="text-center py-12">
+        <p className="text-red-600">{error}</p>
       </div>
     )
-  }
-
-  const tempChartData = {
-    datasets: [{
-      label: 'Temperature vs Property Value',
-      data: tempCorrelation.map(item => ({
-        x: item.temperature,
-        y: item.property_value
-      })),
-      backgroundColor: 'rgba(255, 99, 132, 0.5)',
-    }]
-  }
-
-  const precipChartData = {
-    datasets: [{
-      label: 'Precipitation vs Property Value',
-      data: precipCorrelation.map(item => ({
-        x: item.precipitation,
-        y: item.property_value
-      })),
-      backgroundColor: 'rgba(54, 162, 235, 0.5)',
-    }]
-  }
-
-  const chartOptions = {
-    responsive: true,
-    plugins: {
-      legend: {
-        position: 'top' as const,
-      },
-      title: {
-        display: true,
-        text: 'Weather Impact on Property Values'
-      }
-    },
-    scales: {
-      x: {
-        title: {
-          display: true,
-          text: 'Weather Metric'
-        }
-      },
-      y: {
-        title: {
-          display: true,
-          text: 'Property Value ($)'
-        }
-      }
-    }
   }
 
   return (
@@ -264,78 +158,10 @@ export default function WeatherImpact() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Correlation Chart */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h2 className="text-xl font-semibold mb-4">
-            {selectedMetric === 'temperature' ? 'Temperature vs Property Value' : 'Precipitation vs Property Value'}
-          </h2>
-          <div className="h-[400px] bg-white rounded-lg p-4">
-            {selectedMetric === 'temperature' ? (
-              <Scatter data={tempChartData} options={{
-                ...chartOptions,
-                plugins: {
-                  ...chartOptions.plugins,
-                  title: {
-                    display: true,
-                    text: 'Temperature vs Property Value'
-                  }
-                },
-                scales: {
-                  ...chartOptions.scales,
-                  x: {
-                    ...chartOptions.scales.x,
-                    title: {
-                      display: true,
-                      text: 'Temperature (°F)'
-                    }
-                  }
-                }
-              }} />
-            ) : (
-              <Scatter data={precipChartData} options={{
-                ...chartOptions,
-                plugins: {
-                  ...chartOptions.plugins,
-                  title: {
-                    display: true,
-                    text: 'Precipitation vs Property Value'
-                  }
-                },
-                scales: {
-                  ...chartOptions.scales,
-                  x: {
-                    ...chartOptions.scales.x,
-                    title: {
-                      display: true,
-                      text: 'Precipitation (inches)'
-                    }
-                  }
-                }
-              }} />
-            )}
-          </div>
-        </div>
-
         {/* Summary Statistics */}
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4">Summary Statistics</h2>
           <div className="space-y-4">
-            <div>
-              <p className="text-sm text-gray-500">Average Property Value</p>
-              <p className="text-2xl font-semibold">
-                ${Math.round(weatherData.reduce((acc, curr) => acc + (curr.median_sale_price || 0), 0) / (weatherData.length || 1)).toLocaleString()}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">
-                {selectedMetric === 'temperature' ? 'Average Temperature' : 'Average Precipitation'}
-              </p>
-              <p className="text-2xl font-semibold">
-                {selectedMetric === 'temperature' 
-                  ? `${Math.round(weatherData.reduce((acc, curr) => acc + (curr.avg_temperature || 0), 0) / (weatherData.length || 1))}°F`
-                  : `${(weatherData.reduce((acc, curr) => acc + (curr.avg_precipitation || 0), 0) / (weatherData.length || 1)).toFixed(1)} inches`}
-              </p>
-            </div>
             <div>
               <p className="text-sm text-gray-500">Market Volatility</p>
               <p className="text-2xl font-semibold">

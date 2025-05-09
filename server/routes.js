@@ -400,42 +400,14 @@ const Q9_zipTempFluct = async function(req, res) {
   const m = Math.max((page-1) * pageSize,0)
   const n = pageSize
   connection.query(`
-WITH TempFluctuations AS (
- SELECT
-   a.zip                              AS zip,
-   (MAX(wm.temp) - MIN(wm.temp))     AS temp_range,
-   AVG(wm.temp)                      AS avg_temp
- FROM weather_main wm
- JOIN at a
-   ON wm.station = a.station         -- ← only join on station, _not_ date
- WHERE
-   wm.temp IS NOT NULL
- GROUP BY
-   a.zip
- HAVING
-   (MAX(wm.temp) - MIN(wm.temp)) > 40
-),
-PriceTrends AS (
- SELECT
-   SUBSTRING(rem.period_begin, 1, 7) AS year_month,
-   c.zip,
-   AVG(rem.median_sale_price)        AS avg_price
- FROM real_estate_main rem
- JOIN census1 c
-   ON rem.region = c.zip
- WHERE
-   rem.median_sale_price IS NOT NULL
- GROUP BY
-   year_month, c.zip
-)
 SELECT
  p.year_month,
  tf.zip,
  tf.temp_range,
  tf.avg_temp,
  p.avg_price
-FROM PriceTrends p
-JOIN TempFluctuations tf
+FROM mv_price_trends p
+JOIN mv_temp_fluctuations tf
  ON p.zip = tf.zip
 ORDER BY
  p.year_month,
