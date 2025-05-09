@@ -487,27 +487,35 @@ const Q11_opportunityZones = async function(req, res) {
   const m = Math.max((page-1) * pageSize,0)
   const n = pageSize
   connection.query(`
-SELECT
- y.zip,
- MIN(y.year)                           AS first_year,
- MAX(y.year)                           AS last_year,
- MIN(y.avg_ppsf)                       AS starting_ppsf,
- MAX(y.avg_ppsf)                       AS ending_ppsf,
- s.avg_ratio                           AS avg_sale_to_list_ratio,
- ROUND(
-   (
-     (MAX(y.avg_ppsf) - MIN(y.avg_ppsf))
-     / NULLIF(MIN(y.avg_ppsf), 0)
-   ) * 100
- ) / 100                                AS ppsf_growth_percent
-FROM mv_yearly_ppsf2   y
-JOIN mv_increasing_ppsf2 i USING (zip)
-JOIN mv_sale_to_list2  s USING (zip)
+  SELECT
+  y.zip,
+  MIN(y.year)                               AS first_year,
+  MAX(y.year)                               AS last_year,
+  MIN(y.avg_ppsf)                           AS starting_ppsf,
+  MAX(y.avg_ppsf)                           AS ending_ppsf,
+  s.avg_ratio                               AS avg_sale_to_list_ratio,
+  ROUND(
+    CAST(
+      (
+        (MAX(y.avg_ppsf) - MIN(y.avg_ppsf))
+        / NULLIF(MIN(y.avg_ppsf), 0)
+        * 100
+      )
+      AS numeric
+    ), 2
+  ) / 100                                    AS ppsf_growth_percent
+FROM mv_yearly_ppsf2 y
+JOIN mv_sale_to_list2 s USING (zip)
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM mv_ppsf_drops2 d
+  WHERE d.zip = y.zip
+)
 GROUP BY
- y.zip,
- s.avg_ratio
+  y.zip,
+  s.avg_ratio
 ORDER BY
- ppsf_growth_percent DESC
+  ppsf_growth_percent DESC
  LIMIT ${n} OFFSET ${m};
   `, (err, data) => {
     if (err) {
@@ -518,6 +526,7 @@ ORDER BY
     }
   });
 }
+
 
 const search = async function(req, res) {
   const {
