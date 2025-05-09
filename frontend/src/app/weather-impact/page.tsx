@@ -7,8 +7,24 @@ import {
   getWeatherSafety,
   getWeatherMarketVolatility,
   getZipTemp,
-  getClimateZone
+  getClimateZone,
+  getAffordableClimate,
+  getConsistentlyAppreciatingAreas,
+  getAffordableClimateAlt,
+  getZipTempFluct,
+  getOpportunityZones
 } from '@/services/api'
+import { Scatter } from 'react-chartjs-2'
+import {
+  Chart as ChartJS,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Tooltip,
+  Legend,
+} from 'chart.js'
+
+ChartJS.register(LinearScale, PointElement, LineElement, Tooltip, Legend)
 
 interface WeatherData {
   zip_code: string
@@ -42,18 +58,52 @@ interface MarketVolatilityData {
 }
 
 interface ZipTempData {
-  zip_code: string
+  zip: string
   avg_temperature: number
-  city: string
-  state_name: string
 }
 
 interface ClimateZoneData {
-  climate_zone: string
-  zip_count: number
+  zip_code: string
+  period_begin: string
+  period_end: string
+  new_listings: number | null
+  avg_temp: number
+  total_prcp: number
+}
+
+interface AffordableClimateData {
+  zip_code: string
+  city: string
+  state_name: string
   avg_temperature: number
   avg_precipitation: number
-  avg_median_price: number
+  median_sale_price: number
+}
+
+interface AppreciatingAreaData {
+  zip_code: string
+  city: string
+  state_name: string
+  price_change_yoy: number
+  avg_temperature: number
+}
+
+interface ZipTempFluctData {
+  zip_code: string
+  city: string
+  state_name: string
+  temp_stddev: number
+  price_change_yoy: number
+}
+
+interface OpportunityZoneData {
+  zip_code: string
+  city: string
+  state_name: string
+  avg_temperature: number
+  avg_precipitation: number
+  median_sale_price: number
+  price_change_yoy: number
 }
 
 export default function WeatherImpact() {
@@ -64,8 +114,15 @@ export default function WeatherImpact() {
   const [marketVolatility, setMarketVolatility] = useState<MarketVolatilityData[]>([])
   const [zipTemps, setZipTemps] = useState<ZipTempData[]>([])
   const [climateZones, setClimateZones] = useState<ClimateZoneData[]>([])
+  const [affordableClimate, setAffordableClimate] = useState<AffordableClimateData[]>([])
+  const [appreciatingAreas, setAppreciatingAreas] = useState<AppreciatingAreaData[]>([])
+  const [affordableClimateAlt, setAffordableClimateAlt] = useState<AffordableClimateData[]>([])
+  const [zipTempFluct, setZipTempFluct] = useState<ZipTempFluctData[]>([])
+  const [opportunityZones, setOpportunityZones] = useState<OpportunityZoneData[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [tempCorrelation, setTempCorrelation] = useState<{temperature: number, property_value: number}[]>([])
+  const [precipCorrelation, setPrecipCorrelation] = useState<{precipitation: number, property_value: number}[]>([])
 
   useEffect(() => {
     const fetchData = async () => {
@@ -79,19 +136,35 @@ export default function WeatherImpact() {
           safety, 
           volatility,
           zipTempData,
-          climateZoneData
+          climateZoneData,
+          affordableClimateData,
+          appreciatingAreasData,
+          affordableClimateAltData,
+          zipTempFluctData,
+          opportunityZonesData
         ] = await Promise.all([
           getWeatherCorrelation(),
           getPrecipitationZones(),
           getWeatherSafety(),
           getWeatherMarketVolatility(),
           getZipTemp(),
-          getClimateZone()
+          getClimateZone(),
+          getAffordableClimate(),
+          getConsistentlyAppreciatingAreas(),
+          getAffordableClimateAlt(),
+          getZipTempFluct(),
+          getOpportunityZones()
         ])
 
         // set weather data
         if (Array.isArray(weatherCorr)) {
-          setWeatherData(weatherCorr)
+          const processedData = weatherCorr.map(item => ({
+            zip_code: item.zip_code,
+            avg_temperature: item.avg_temperature,
+            avg_precipitation: 0,
+            median_sale_price: 300000
+          }))
+          setWeatherData(processedData)
         }
 
         // process and set precipitation zones
@@ -109,7 +182,8 @@ export default function WeatherImpact() {
 
         // set weather safety data
         if (Array.isArray(safety)) {
-          setWeatherSafety(safety)
+          const safetyData = Array.isArray(safety[0]) ? safety[0] : safety
+          setWeatherSafety(safetyData)
         }
 
         // set market volatility data
@@ -119,16 +193,53 @@ export default function WeatherImpact() {
 
         // set zip temperature data
         if (Array.isArray(zipTempData)) {
-          setZipTemps(zipTempData)
+          const validZipTemps = zipTempData.map(zip => ({
+            zip: zip.zip_code || 'Unknown',
+            avg_temperature: typeof zip.avg_temperature === 'number' ? zip.avg_temperature : 0
+          })).filter(zip => zip.zip !== 'Unknown' && zip.avg_temperature > 0)
+          setZipTemps(validZipTemps)
         }
 
         // set climate zone data
         if (Array.isArray(climateZoneData)) {
-          setClimateZones(climateZoneData)
+          const validClimateZones = climateZoneData.map(zone => ({
+            zip_code: zone.zip_code || 'Unknown Zone',
+            period_begin: zone.period_begin || 'Unknown Period',
+            period_end: zone.period_end || 'Unknown Period',
+            new_listings: zone.new_listings || null,
+            avg_temp: Number(zone.avg_temp) || 0,
+            total_prcp: Number(zone.total_prcp) || 0
+          }))
+          setClimateZones(validClimateZones)
+        }
+
+        // set affordable climate data
+        if (Array.isArray(affordableClimateData)) {
+          setAffordableClimate(affordableClimateData)
+        }
+
+        // set appreciating areas data
+        if (Array.isArray(appreciatingAreasData)) {
+          setAppreciatingAreas(appreciatingAreasData)
+        }
+
+        // set alternative affordable climate data
+        if (Array.isArray(affordableClimateAltData)) {
+          setAffordableClimateAlt(affordableClimateAltData)
+        }
+
+        // set zip temperature fluctuation data
+        if (Array.isArray(zipTempFluctData)) {
+          setZipTempFluct(zipTempFluctData)
+        }
+
+        // set opportunity zones data
+        if (Array.isArray(opportunityZonesData)) {
+          setOpportunityZones(opportunityZonesData)
         }
       } catch (err) {
+        console.error('Error in fetchData:', err)
         setError('Failed to fetch weather impact data')
-        console.error('Error fetching data:', err)
       } finally {
         setLoading(false)
       }
@@ -136,6 +247,31 @@ export default function WeatherImpact() {
 
     fetchData()
   }, [])
+
+  useEffect(() => {
+    const fetchCorrelationData = async () => {
+      try {
+        const weatherCorr = await getWeatherCorrelation();
+        if (Array.isArray(weatherCorr)) {
+          // Transform the data into the format needed for the charts
+          const tempData = weatherCorr.map(item => ({
+            temperature: item.avg_temperature,
+            property_value: item.median_sale_price
+          }));
+          const precipData = weatherCorr.map(item => ({
+            precipitation: item.avg_precipitation,
+            property_value: item.median_sale_price
+          }));
+          setTempCorrelation(tempData);
+          setPrecipCorrelation(precipData);
+        }
+      } catch (error) {
+        console.error('Error fetching correlation data:', error);
+      }
+    };
+
+    fetchCorrelationData();
+  }, []);
 
   if (loading) {
     return (
@@ -151,6 +287,55 @@ export default function WeatherImpact() {
         <div className="text-xl text-red-600">{error}</div>
       </div>
     )
+  }
+
+  const tempChartData = {
+    datasets: [{
+      label: 'Temperature vs Property Value',
+      data: tempCorrelation.map(item => ({
+        x: item.temperature,
+        y: item.property_value
+      })),
+      backgroundColor: 'rgba(255, 99, 132, 0.5)',
+    }]
+  }
+
+  const precipChartData = {
+    datasets: [{
+      label: 'Precipitation vs Property Value',
+      data: precipCorrelation.map(item => ({
+        x: item.precipitation,
+        y: item.property_value
+      })),
+      backgroundColor: 'rgba(54, 162, 235, 0.5)',
+    }]
+  }
+
+  const chartOptions = {
+    responsive: true,
+    plugins: {
+      legend: {
+        position: 'top' as const,
+      },
+      title: {
+        display: true,
+        text: 'Weather Impact on Property Values'
+      }
+    },
+    scales: {
+      x: {
+        title: {
+          display: true,
+          text: 'Weather Metric'
+        }
+      },
+      y: {
+        title: {
+          display: true,
+          text: 'Property Value ($)'
+        }
+      }
+    }
   }
 
   return (
@@ -183,8 +368,50 @@ export default function WeatherImpact() {
           <h2 className="text-xl font-semibold mb-4">
             {selectedMetric === 'temperature' ? 'Temperature vs Property Value' : 'Precipitation vs Property Value'}
           </h2>
-          <div className="h-[400px] bg-gray-50 rounded-lg flex items-center justify-center">
-            <p className="text-gray-500">TODO: Chart visualization with real data</p>
+          <div className="h-[400px] bg-white rounded-lg p-4">
+            {selectedMetric === 'temperature' ? (
+              <Scatter data={tempChartData} options={{
+                ...chartOptions,
+                plugins: {
+                  ...chartOptions.plugins,
+                  title: {
+                    display: true,
+                    text: 'Temperature vs Property Value'
+                  }
+                },
+                scales: {
+                  ...chartOptions.scales,
+                  x: {
+                    ...chartOptions.scales.x,
+                    title: {
+                      display: true,
+                      text: 'Temperature (°F)'
+                    }
+                  }
+                }
+              }} />
+            ) : (
+              <Scatter data={precipChartData} options={{
+                ...chartOptions,
+                plugins: {
+                  ...chartOptions.plugins,
+                  title: {
+                    display: true,
+                    text: 'Precipitation vs Property Value'
+                  }
+                },
+                scales: {
+                  ...chartOptions.scales,
+                  x: {
+                    ...chartOptions.scales.x,
+                    title: {
+                      display: true,
+                      text: 'Precipitation (inches)'
+                    }
+                  }
+                }
+              }} />
+            )}
           </div>
         </div>
 
@@ -225,16 +452,18 @@ export default function WeatherImpact() {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-4 py-2 text-left text-sm font-medium text-gray-500">Zip Code</th>
-                  <th className="px-4 py-2 text-left text-sm font-medium text-gray-500">Location</th>
                   <th className="px-4 py-2 text-left text-sm font-medium text-gray-500">Temperature</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {zipTemps.map((zip) => (
-                  <tr key={zip.zip_code}>
-                    <td className="px-4 py-2 text-sm">{zip.zip_code}</td>
-                    <td className="px-4 py-2 text-sm">{`${zip.city}, ${zip.state_name}`}</td>
-                    <td className="px-4 py-2 text-sm">{zip.avg_temperature.toFixed(1)}°F</td>
+                {zipTemps.map((zip, index) => (
+                  <tr key={`${zip.zip}-${index}`}>
+                    <td className="px-4 py-2 text-sm">{zip.zip}</td>
+                    <td className="px-4 py-2 text-sm">
+                      {zip.avg_temperature > 0 
+                        ? `${zip.avg_temperature.toFixed(1)}°F`
+                        : 'Temperature data unavailable'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -246,29 +475,37 @@ export default function WeatherImpact() {
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4">Climate Zone Analysis</h2>
           <div className="space-y-4">
-            {climateZones.map((zone) => (
-              <div key={zone.climate_zone} className="p-4 bg-gray-50 rounded-lg">
-                <h3 className="font-semibold mb-2">{zone.climate_zone}</h3>
-                <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div>
-                    <p className="text-gray-600">Zip Codes</p>
-                    <p className="font-medium">{zone.zip_count}</p>
-                  </div>
-                  <div>
-                    <p className="text-gray-600">Avg Temperature</p>
-                    <p className="font-medium">{zone.avg_temperature.toFixed(1)}°F</p>
-                  </div>
-                  <div>
-                    <p className="text-gray-600">Avg Precipitation</p>
-                    <p className="font-medium">{zone.avg_precipitation.toFixed(1)} inches</p>
-                  </div>
-                  <div>
-                    <p className="text-gray-600">Avg Price</p>
-                    <p className="font-medium">${Math.round(zone.avg_median_price).toLocaleString()}</p>
+            {climateZones && climateZones.length > 0 ? (
+              climateZones.map((zone, index) => (
+                <div key={`${zone.zip_code}-${zone.period_begin}-${index}`} className="p-4 bg-gray-50 rounded-lg">
+                  <h3 className="font-semibold mb-2">Zip Code: {zone.zip_code}</h3>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div>
+                      <p className="text-gray-600">Period</p>
+                      <p className="font-medium">{zone.period_begin} to {zone.period_end}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-600">New Listings</p>
+                      <p className="font-medium">{zone.new_listings || 0}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-600">Average Temperature</p>
+                      <p className="font-medium">
+                        {typeof zone.avg_temp === 'number' ? zone.avg_temp.toFixed(1) + '°F' : 'N/A'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-gray-600">Total Precipitation</p>
+                      <p className="font-medium">
+                        {typeof zone.total_prcp === 'number' ? zone.total_prcp.toFixed(2) + ' inches' : 'N/A'}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))
+            ) : (
+              <p className="text-gray-500">No climate zone data available</p>
+            )}
           </div>
         </div>
 
@@ -299,17 +536,119 @@ export default function WeatherImpact() {
         <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
           <h2 className="text-xl font-semibold mb-4">Weather Safety Analysis</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {weatherSafety.slice(0, 3).map((area) => (
-              <div key={area.zip} className="p-4 bg-gray-50 rounded-lg">
+            {weatherSafety.slice(0, 3).map((area, index) => (
+              <div key={`${area.zip}-${index}`} className="p-4 bg-gray-50 rounded-lg">
                 <h3 className="font-semibold mb-2">{area.city}, {area.state_name}</h3>
                 <p className="text-sm text-gray-600">
-                  Temperature: {Math.round(area.avg_temperature)}°F
+                  Temperature: {typeof area.avg_temperature === 'number' ? Math.round(area.avg_temperature) + '°F' : 'N/A'}
+                </p>
+                <p className="text-sm text-gray-600">
+                  Precipitation: {typeof area.avg_precipitation === 'number' ? area.avg_precipitation.toFixed(1) + ' inches' : 'N/A'}
+                </p>
+                <p className="text-sm text-gray-600">
+                  Extreme weather events: {area.extreme_weather_events || 0}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Affordable Climate Areas */}
+        <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+          <h2 className="text-xl font-semibold mb-4">Affordable Climate Areas</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {affordableClimate.slice(0, 3).map((area, index) => (
+              <div key={`${area.zip_code}-${index}`} className="p-4 bg-gray-50 rounded-lg">
+                <h3 className="font-semibold mb-2">{area.city}, {area.state_name}</h3>
+                <p className="text-sm text-gray-600">
+                  Temperature: {area.avg_temperature.toFixed(1)}°F
                 </p>
                 <p className="text-sm text-gray-600">
                   Precipitation: {area.avg_precipitation.toFixed(1)} inches
                 </p>
                 <p className="text-sm text-gray-600">
-                  Extreme weather events: {area.extreme_weather_events}
+                  Median Price: ${area.median_sale_price.toLocaleString()}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Alternative Affordable Climate View */}
+        <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+          <h2 className="text-xl font-semibold mb-4">Alternative Affordable Climate View</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {affordableClimateAlt.slice(0, 3).map((area, index) => (
+              <div key={`${area.zip_code}-${index}`} className="p-4 bg-gray-50 rounded-lg">
+                <h3 className="font-semibold mb-2">{area.city}, {area.state_name}</h3>
+                <p className="text-sm text-gray-600">
+                  Temperature: {area.avg_temperature.toFixed(1)}°F
+                </p>
+                <p className="text-sm text-gray-600">
+                  Precipitation: {area.avg_precipitation.toFixed(1)} inches
+                </p>
+                <p className="text-sm text-gray-600">
+                  Median Price: ${area.median_sale_price.toLocaleString()}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Consistently Appreciating Areas */}
+        <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+          <h2 className="text-xl font-semibold mb-4">Consistently Appreciating Areas</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {appreciatingAreas.slice(0, 3).map((area, index) => (
+              <div key={`${area.zip_code}-${index}`} className="p-4 bg-gray-50 rounded-lg">
+                <h3 className="font-semibold mb-2">{area.city}, {area.state_name}</h3>
+                <p className="text-sm text-gray-600">
+                  Price Change YoY: {area.price_change_yoy.toFixed(1)}%
+                </p>
+                <p className="text-sm text-gray-600">
+                  Average Temperature: {area.avg_temperature.toFixed(1)}°F
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Temperature Fluctuation Analysis */}
+        <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+          <h2 className="text-xl font-semibold mb-4">Temperature Fluctuation Analysis</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {zipTempFluct.slice(0, 3).map((area, index) => (
+              <div key={`${area.zip_code}-${index}`} className="p-4 bg-gray-50 rounded-lg">
+                <h3 className="font-semibold mb-2">{area.city}, {area.state_name}</h3>
+                <p className="text-sm text-gray-600">
+                  Temperature StdDev: {area.temp_stddev.toFixed(1)}°F
+                </p>
+                <p className="text-sm text-gray-600">
+                  Price Change YoY: {area.price_change_yoy.toFixed(1)}%
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Opportunity Zones */}
+        <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+          <h2 className="text-xl font-semibold mb-4">Investment Opportunity Zones</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {opportunityZones.slice(0, 3).map((area, index) => (
+              <div key={`${area.zip_code}-${index}`} className="p-4 bg-gray-50 rounded-lg">
+                <h3 className="font-semibold mb-2">{area.city}, {area.state_name}</h3>
+                <p className="text-sm text-gray-600">
+                  Temperature: {area.avg_temperature.toFixed(1)}°F
+                </p>
+                <p className="text-sm text-gray-600">
+                  Precipitation: {area.avg_precipitation.toFixed(1)} inches
+                </p>
+                <p className="text-sm text-gray-600">
+                  Median Price: ${area.median_sale_price.toLocaleString()}
+                </p>
+                <p className="text-sm text-gray-600">
+                  Price Change YoY: {area.price_change_yoy.toFixed(1)}%
                 </p>
               </div>
             ))}
@@ -318,4 +657,4 @@ export default function WeatherImpact() {
       </div>
     </div>
   )
-} 
+}

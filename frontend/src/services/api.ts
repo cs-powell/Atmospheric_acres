@@ -17,11 +17,12 @@ interface ZipTempData {
 }
 
 interface ClimateZoneData {
-  climate_zone: string
-  zip_count: number
-  avg_temperature: number
-  avg_precipitation: number
-  avg_median_price: number
+  zip_code: string
+  period_begin: string
+  period_end: string
+  new_listings: number | null
+  avg_temp: number
+  total_prcp: number
 }
 
 // Q1: get zip codes by temp
