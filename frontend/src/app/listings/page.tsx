@@ -6,6 +6,7 @@ import {
   getWeatherSafety,
   getAffordableClimateAlt
 } from '@/services/api'
+import { useSearchParams } from 'next/navigation'
 
 interface PropertyData {
   zip: string
@@ -52,6 +53,8 @@ export default function Listings() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedView, setSelectedView] = useState<'all' | 'safe' | 'affordable'>('all')
+  const searchParams = useSearchParams();
+  const query = searchParams.get('query')?.toLowerCase() || '';
 
   useEffect(() => {
     const fetchData = async () => {
@@ -100,15 +103,22 @@ export default function Listings() {
   }, [])
 
   const filteredProperties = properties.filter(property => {
-    if (selectedView === 'all') return true
+    // always apply query filter if present
+    const matchesQuery = !query ||
+      property.zip.toLowerCase().includes(query) ||
+      property.city.toLowerCase().includes(query);
+
+    if (!matchesQuery) return false;
+
+    // apply selectedView filter
     if (selectedView === 'safe') {
-      // console.log(weatherSafety.some(safe => safe.zip === property.zip))
-      return weatherSafety.some(safe => safe.zip === property.zip)
+      return weatherSafety.some(safe => safe.zip === property.zip);
     }
     if (selectedView === 'affordable') {
-      return affordableClimate.some(affordable => affordable.zip === property.zip)
+      return affordableClimate.some(affordable => affordable.zip === property.zip);
     }
-    return true
+    // default is 'all'
+    return true;
   })
 
   if (loading) {

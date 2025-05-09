@@ -14,8 +14,8 @@ export default function Home() {
 
   const handleSearch = () => {
     if (searchQuery.trim()) {
-      localStorage.setItem('homeSearchQuery', searchQuery);
-      router.push('/search');
+      // redirect to listings with query param
+      router.push(`/listings?query=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 

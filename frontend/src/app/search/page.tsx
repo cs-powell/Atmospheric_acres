@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { searchProperties } from '@/services/api'
 import { useRouter } from 'next/navigation'
 
 export default function Search() {
@@ -38,29 +37,11 @@ export default function Search() {
     }))
   }
 
-  const handleSearch = async () => {
-    try {
-      // convert string values to numbers where appropriate
-      const searchParams = {
-        ...filters,
-        priceMin: filters.priceMin ? Number(filters.priceMin) : undefined,
-        priceMax: filters.priceMax ? Number(filters.priceMax) : undefined,
-        bedrooms: filters.bedrooms ? Number(filters.bedrooms) : undefined,
-        bathrooms: filters.bathrooms ? Number(filters.bathrooms) : undefined,
-        tempMin: filters.tempMin ? Number(filters.tempMin) : undefined,
-        tempMax: filters.tempMax ? Number(filters.tempMax) : undefined,
-        precipitation: filters.precipitation ? Number(filters.precipitation) : undefined,
-      }
-
-      const results = await searchProperties(searchParams)
-      // store results in localStorage for listings page to use
-      localStorage.setItem('searchResults', JSON.stringify(results))
-      // nav to listings page
-      router.push('/listings')
-    } catch (error) {
-      console.error('Error searching properties:', error)
+  const handleSearch = () => {
+    if (filters.location.trim()) {
+      router.push(`/listings?query=${encodeURIComponent(filters.location.trim())}`);
     }
-  }
+  };
 
   return (
     <div className="space-y-8">
