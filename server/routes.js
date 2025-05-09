@@ -240,9 +240,9 @@ LIMIT ${n} OFFSET ${m};
   `, (err, data) => {
     if (err) {
       console.log(err);
-      res.json({});
+      res.json([]);
     } else {
-      res.json([data.rows]);
+      res.json(data.rows);
     }
   });
 }
