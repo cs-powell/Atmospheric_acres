@@ -38,7 +38,6 @@ interface ClimateZoneData {
 }
 
 export default function WeatherImpact() {
-  const [selectedMetric, setSelectedMetric] = useState<'temperature' | 'precipitation'>('temperature')
   const [precipitationZones, setPrecipitationZones] = useState<PrecipitationZoneData[]>([])
   const [marketVolatility, setMarketVolatility] = useState<MarketVolatilityData[]>([])
   const [zipTemps, setZipTemps] = useState<ZipTempData[]>([])
@@ -64,6 +63,10 @@ export default function WeatherImpact() {
           getClimateZone()
         ])
 
+        // debugginnnggg
+        console.log('getWeatherMarketVolatility:', volatility)
+        console.log('getZipTemp:', zipTempData)
+
         // process and set precipitation zones
         if (precipZones) {
           const zones = Array.isArray(precipZones) ? precipZones : [precipZones]
@@ -82,10 +85,10 @@ export default function WeatherImpact() {
           setMarketVolatility(volatility)
         }
 
-        // set zip temperature data
+        // set zip temperature data (fix property name)
         if (Array.isArray(zipTempData)) {
           const validZipTemps = zipTempData.map(zip => ({
-            zip: zip.zip_code || 'Unknown',
+            zip: zip.zip || 'Unknown',
             avg_temperature: typeof zip.avg_temperature === 'number' ? zip.avg_temperature : 0
           })).filter(zip => zip.zip !== 'Unknown' && zip.avg_temperature > 0)
           setZipTemps(validZipTemps)
@@ -137,37 +140,50 @@ export default function WeatherImpact() {
     <div className="space-y-8">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold">Weather Impact Dashboard</h1>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setSelectedMetric('temperature')}
-            className={`px-4 py-2 rounded-md ${
-              selectedMetric === 'temperature' ? 'bg-blue-600 text-white' : 'bg-gray-100'
-            }`}
-          >
-            Temperature
-          </button>
-          <button
-            onClick={() => setSelectedMetric('precipitation')}
-            className={`px-4 py-2 rounded-md ${
-              selectedMetric === 'precipitation' ? 'bg-blue-600 text-white' : 'bg-gray-100'
-            }`}
-          >
-            Precipitation
-          </button>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Summary Statistics */}
+        {/* Summary Statistics
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4">Summary Statistics</h2>
           <div className="space-y-4">
             <div>
-              <p className="text-sm text-gray-500">Market Volatility</p>
+              <p className="text-sm text-gray-500">Average Market Volatility Ratio</p>
               <p className="text-2xl font-semibold">
-                {marketVolatility[0]?.temp_to_price_volatility_ratio?.toFixed(2) || 'N/A'}
+                {marketVolatility.length > 0
+                  ? (
+                      marketVolatility.reduce((sum, v) => sum + (v.temp_to_price_volatility_ratio || 0), 0) / marketVolatility.length
+                    ).toFixed(4)
+                  : 'N/A'}
               </p>
             </div>
+          </div>
+        </div> */}
+
+        {/* Market Volatility Table */}
+        <div className="bg-white p-6 rounded-lg shadow-md">
+          <h2 className="text-xl font-semibold mb-4">Market Volatility by Zip Code</h2>
+          <div className="max-h-[400px] overflow-y-auto">
+            <table className="min-w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-2 text-left text-sm font-medium text-gray-500">Zip Code</th>
+                  <th className="px-4 py-2 text-left text-sm font-medium text-gray-500">Temp Std Dev</th>
+                  <th className="px-4 py-2 text-left text-sm font-medium text-gray-500">Price Std Dev</th>
+                  <th className="px-4 py-2 text-left text-sm font-medium text-gray-500">Volatility Ratio</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {marketVolatility.map((v, idx) => (
+                  <tr key={`${v.zip}-${idx}`}>
+                    <td className="px-4 py-2 text-sm">{v.zip}</td>
+                    <td className="px-4 py-2 text-sm">{v.temp_stddev.toFixed(2)}</td>
+                    <td className="px-4 py-2 text-sm">{v.price_stddev.toFixed(2)}</td>
+                    <td className="px-4 py-2 text-sm">{v.temp_to_price_volatility_ratio.toFixed(4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -199,9 +215,9 @@ export default function WeatherImpact() {
         </div>
 
         {/* Climate Zone Analysis */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
+        <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
           <h2 className="text-xl font-semibold mb-4">Climate Zone Analysis</h2>
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {climateZones && climateZones.length > 0 ? (
               climateZones.map((zone, index) => (
                 <div key={`${zone.zip_code}-${zone.period_begin}-${index}`} className="p-4 bg-gray-50 rounded-lg">
