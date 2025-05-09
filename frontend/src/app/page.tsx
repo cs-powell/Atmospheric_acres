@@ -13,7 +13,7 @@ interface Station {
 export default function Home() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [markerPosition, setMarkerPosition] = React.useState({ lng: -81.5158, lat: 27.6648 });
+  const [markerPosition, setMarkerPosition] = React.useState({ lng: -75.193703, lat: 39.952305 });
   const [stations, setStations] = React.useState<Station[]>([]);
 
   React.useEffect(() => {
