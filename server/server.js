@@ -27,6 +27,7 @@ app.get('/price_trends/extreme_temperature', routes.Q9_zipTempFluct); //PAGINATI
 app.get('/weather_market_volatility', routes.Q10_weatherMarketVolatility); //PAGINATION 
 app.get('/opportunity_zones', routes.Q11_opportunityZones); //PAGINATION
 app.get('/search', routes.search); // property search endpoint
+app.get('/stations', routes.stations); // Stations
 
 app.listen(config.server_port, () => {
   console.log(`Server running at http://${config.server_host}:${config.server_port}/`)

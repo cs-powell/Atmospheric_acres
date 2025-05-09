@@ -5,12 +5,23 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useRouter } from 'next/navigation';
 import maplibregl from 'maplibre-gl';
 
+interface Station {
+  latitude: number;
+  longitude: number;
+}
+
 export default function Home() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = React.useState('');
   const [markerPosition, setMarkerPosition] = React.useState({ lng: -81.5158, lat: 27.6648 });
-  // const [nearbyList, setNearby] = React.useState({ lng: -122.4, lat: 37.8 });
+  const [stations, setStations] = React.useState<Station[]>([]);
 
+  React.useEffect(() => {
+    fetch('/api/stations')
+      .then(res => res.json())
+      .then(data => setStations(data))
+      .catch(err => console.error('Failed to fetch stations:', err));
+  }, []);
 
   const handleSearch = () => {
     if (searchQuery.trim()) {
@@ -25,11 +36,7 @@ export default function Home() {
     }
   };
 
-  const listNearby = (event: maplibregl.MapboxEvent<MouseEvent>) => {
-
-  }
-
-  const onMarkerDragEnd = (event: maplibregl.MapboxEvent<MouseEvent>) => {
+  const onMarkerDragEnd = (event: any) => {
     const lngLat = event.target.getLngLat();
     setMarkerPosition({ lng: lngLat.lng, lat: lngLat.lat });
   };
@@ -71,26 +78,35 @@ export default function Home() {
             initialViewState={{
               longitude: markerPosition.lng,
               latitude: markerPosition.lat,
-              zoom: 14
+              zoom: 6,
             }}
             style={{ width: 900, height: 450 }}
             mapStyle="https://api.maptiler.com/maps/streets/style.json?key=lUQtlihru3XqPrsS0dLA"
             mapLib={maplibregl}
           >
+            {/* Draggable Main Marker */}
             <Marker
               longitude={markerPosition.lng}
               latitude={markerPosition.lat}
               draggable
               onDragEnd={onMarkerDragEnd}
+              color="red"
             />
+            {/* Blue markers for stations */}
+            {stations.map((station, index) => (
+              <Marker
+                key={index}
+                longitude={station.longitude}
+                latitude={station.latitude}
+                color="blue"
+              />
+            ))}
           </Map>
           <p className="mt-2 text-gray-600">
             Longitude: {markerPosition.lng.toFixed(5)}, Latitude: {markerPosition.lat.toFixed(5)}
           </p>
         </div>
       </div>
-
-
 
       {/* Features Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">

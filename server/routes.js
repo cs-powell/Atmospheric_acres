@@ -594,6 +594,20 @@ const search = async function(req, res) {
   });
 };
 
+const stations = async function(req, res){
+  connection.query(`
+    SELECT s.latitude, s.longitude
+FROM station_info s
+    `, (err, data) => {
+      if (err) {
+        console.log(err);
+        res.json({});
+      } else {
+        res.json(data.rows);
+      }
+    });
+}
+
 module.exports = {
   zip,
   zipPop,
@@ -608,5 +622,6 @@ module.exports = {
   Q9_zipTempFluct,
   Q10_weatherMarketVolatility,
   Q11_opportunityZones,
-  search
+  search,
+  stations
 }
