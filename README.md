@@ -2,6 +2,14 @@
 
 Atmospheric Acres is a real estate platform that combines property data with weather insights to help users make informed decisions about property investments. This platform provides detailed analysis of weather patterns, property values, and their correlations across different regions.
 
+## Code for Cleaning, Wrangling, and Ingesting the Data
+
+This code was run on Google Colab and is contained in the Python file called `final_main_4500_datacleaning.py`.
+
+## Dependencies
+
+The dependencies for the application code are located in the `package.json` file. 
+
 ## Features
 
 - **Property Search**: search properties by location, price range, and weather preferences
