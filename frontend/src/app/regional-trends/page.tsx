@@ -244,7 +244,7 @@ export default function RegionalTrends() {
               <h3 className="font-semibold mb-2">Temperature Impact</h3>
               <p className="text-sm text-gray-600">
                 {selectedZip 
-                  ? `Properties in ZIP ${selectedZip} show ${filteredData[0]?.temp_range > 40 ? 'high' : 'moderate'} temperature variation`
+                  ? `Properties in ZIP ${selectedZip} show ${filteredData[0]?.temp_range > 70 ? 'high' : 'moderate'} temperature variation`
                   : 'Select a ZIP code to view temperature impact'}
               </p>
             </div>
@@ -260,7 +260,7 @@ export default function RegionalTrends() {
               <h3 className="font-semibold mb-2">Market Stability</h3>
               <p className="text-sm text-gray-600">
                 {selectedZip
-                  ? `Market shows ${filteredData[0]?.temp_range > 40 ? 'high' : 'moderate'} sensitivity to temperature changes`
+                  ? `Market shows ${filteredData[0]?.temp_range > 70 ? 'high' : 'moderate'} sensitivity to temperature changes`
                   : 'Select a ZIP code to view market stability'}
               </p>
             </div>

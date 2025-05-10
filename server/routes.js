@@ -518,8 +518,8 @@ const search = async function(req, res) {
   let paramIndex = 1;
 
   if (location) {
-    conditions.push(`c.zip = $${paramIndex}`);
-    params.push(location);
+    conditions.push(`c.zip LIKE $${paramIndex}`);
+    params.push(`${location}%`);
     paramIndex++;
   }
 
