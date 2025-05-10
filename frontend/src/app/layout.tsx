@@ -18,15 +18,18 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
+        {/* nav bar */}
         <nav className="bg-white shadow-lg">
           <div className="max-w-7xl mx-auto px-4">
             <div className="flex justify-between h-16">
+              {/* left side of navbar --> logo and name */}
               <div className="flex">
                 <div className="flex-shrink-0 flex items-center">
                   <Link href="/" className="text-xl font-bold text-gray-800">
                     Atmospheric Acres
                   </Link>
                 </div>
+                {/* main nav links */}
                 <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
                   <Link href="/" className="inline-flex items-center px-1 pt-1 text-gray-900">
                     Home
@@ -48,6 +51,7 @@ export default function RootLayout({
             </div>
           </div>
         </nav>
+        {/* main content area w/ responsive padding */}
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {children}
         </main>

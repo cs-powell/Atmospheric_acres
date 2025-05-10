@@ -19,6 +19,9 @@ import {
   Bar
 } from 'recharts'
 
+// interface defs for diff data types used in regional trends analysis
+
+// data structure for temp and price trends over time
 interface TrendData {
   year_month: string
   zip: string
@@ -27,18 +30,20 @@ interface TrendData {
   avg_price: number
 }
 
+// data structure for areas w/ high growth potential
 interface OpportunityZoneData {
   zip: string
   first_year: number
   last_year: number
-  starting_ppsf: number
-  ending_ppsf: number
-  avg_ratio: number
-  ppsf_growth_percent: number
+  starting_ppsf: number  // price per square foot at start
+  ending_ppsf: number    // price per square foot at end
+  avg_ratio: number      // average sale to list ratio
+  ppsf_growth_percent: number  // growth percentage
   avg_temp: number
   avg_precip: number
 }
 
+// data structure for areas w/ consistent price appreciation
 interface AppreciatingAreaData {
   zip: string
   years_tracked: number
@@ -49,19 +54,22 @@ interface AppreciatingAreaData {
 }
 
 export default function RegionalTrends() {
-  const [trendData, setTrendData] = useState<TrendData[]>([])
-  const [opportunityZones, setOpportunityZones] = useState<OpportunityZoneData[]>([])
-  const [appreciatingAreas, setAppreciatingAreas] = useState<AppreciatingAreaData[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [selectedZip, setSelectedZip] = useState<string | null>(null)
+  // state management for data and UI
+  const [trendData, setTrendData] = useState<TrendData[]>([])  // temp and price trends
+  const [opportunityZones, setOpportunityZones] = useState<OpportunityZoneData[]>([])  // hight growth areas
+  const [appreciatingAreas, setAppreciatingAreas] = useState<AppreciatingAreaData[]>([])  // consistently appreciating areas
+  const [loading, setLoading] = useState(true)  // loading state indicator
+  const [error, setError] = useState<string | null>(null)  // error state management
+  const [selectedZip, setSelectedZip] = useState<string | null>(null)  // curr selected ZIP code
 
+  // fetch data
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true)
         setError(null)
         
+        // fetch all required data in parallel
         const [trends, opportunities, appreciating] = await Promise.all([
           getZipTempFluct(),
           getOpportunityZones(),
@@ -72,6 +80,7 @@ export default function RegionalTrends() {
         setOpportunityZones(opportunities)
         setAppreciatingAreas(appreciating)
         
+        // set initial selected ZIP code if data exists
         if (trends.length > 0) {
           setSelectedZip(trends[0].zip)
         }
@@ -86,12 +95,15 @@ export default function RegionalTrends() {
     fetchData()
   }, [])
 
+  // filter trend data based on selected ZIP code
   const filteredData = selectedZip
     ? trendData.filter(item => item.zip === selectedZip)
     : trendData
 
+  // get unique ZIP codes for dropdown
   const uniqueZips = [...new Set(trendData.map(item => item.zip))]
 
+  // loading state UI
   if (loading) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
@@ -103,6 +115,7 @@ export default function RegionalTrends() {
     )
   }
 
+  // error state UI
   if (error) {
     return (
       <div className="text-center py-12">
@@ -113,6 +126,7 @@ export default function RegionalTrends() {
 
   return (
     <div className="space-y-8">
+      {/* header w/ ZIP code selector */}
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold">Regional Trends Analysis</h1>
         <select
@@ -130,7 +144,7 @@ export default function RegionalTrends() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Temperature vs Price Trend */}
+        {/* temp vs price trend chart */}
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4">Temperature vs Property Value Trend</h2>
           <div className="h-[400px]">
@@ -161,7 +175,7 @@ export default function RegionalTrends() {
           </div>
         </div>
 
-        {/* Temperature Range vs Price */}
+        {/* temp range impact chart */}
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4">Temperature Range Impact</h2>
           <div className="h-[400px]">
@@ -192,7 +206,7 @@ export default function RegionalTrends() {
           </div>
         </div>
 
-        {/* Opportunity Zones */}
+        {/* top opportunity zones chart */}
         <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
           <h2 className="text-xl font-semibold mb-4">Top Opportunity Zones</h2>
           <div className="h-[400px]">
@@ -209,7 +223,7 @@ export default function RegionalTrends() {
           </div>
         </div>
 
-        {/* Consistently Appreciating Areas */}
+        {/* consistently appreciating areas cards */}
         <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
           <h2 className="text-xl font-semibold mb-4">Consistently Appreciating Areas</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -236,7 +250,7 @@ export default function RegionalTrends() {
           </div>
         </div>
 
-        {/* Summary Statistics */}
+        {/* regional insights summary */}
         <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
           <h2 className="text-xl font-semibold mb-4">Regional Insights</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

@@ -3,19 +3,25 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
+/**
+ * search page component that provides advanced filtering options for property search
+ * includes filters for location, price range, and weather preferences
+ */
 export default function Search() {
   const router = useRouter()
+  
+  // state management for all search filters
   const [filters, setFilters] = useState({
-    location: '',
-    priceMin: '',
-    priceMax: '',
-    tempMin: '',
-    tempMax: '',
-    precipitation: '',
+    location: '',      // ZIP code input
+    priceMin: '',      // min price filter
+    priceMax: '',      // max price filter
+    tempMin: '',       // min temp filter
+    tempMax: '',       // max temp filter
+    precipitation: '', // max precipitation filter
   })
 
+  // check for any pre-existing search query from home page
   useEffect(() => {
-    // check if there's a search query from home page
     const homeSearchQuery = localStorage.getItem('homeSearchQuery')
     if (homeSearchQuery) {
       setFilters(prev => ({
@@ -27,6 +33,11 @@ export default function Search() {
     }
   }, [])
 
+  /**
+   * handles changes to filter inputs
+   * includes val for ZIP code to ensure only numeric input
+   * @param e - change event from input element
+   */
   const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     // only allow numbers for zip code input
@@ -39,6 +50,10 @@ export default function Search() {
     }))
   }
 
+  /**
+   * constructs search query params and navigates to listings page
+   * only includes non-empty filter values in query
+   */
   const handleSearch = () => {
     const params = new URLSearchParams();
     if (filters.location.trim()) params.append('query', filters.location.trim());
@@ -54,8 +69,9 @@ export default function Search() {
     <div className="space-y-8">
       <h1 className="text-3xl font-bold">Advanced Property Search</h1>
       
+      {/* filter sections grid layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* Location Filters */}
+        {/* location filter section */}
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4">Location</h2>
           <div className="space-y-4">
@@ -68,14 +84,14 @@ export default function Search() {
                 onChange={handleFilterChange}
                 className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                 placeholder="Enter zip code (numbers only)"
-                inputMode="numeric"
-                pattern="[0-9]*"
+                inputMode="numeric"  // shows numeric keyboard on mobile for fun
+                pattern="[0-9]*"  
               />
             </div>
           </div>
         </div>
 
-        {/* Property Filters */}
+        {/* property details filter section */}
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4">Property Details</h2>
           <div className="space-y-4">
@@ -103,7 +119,7 @@ export default function Search() {
           </div>
         </div>
 
-        {/* Weather Filters */}
+        {/* weather preferences filter section */}
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4">Weather Preferences</h2>
           <div className="space-y-4">
@@ -143,6 +159,7 @@ export default function Search() {
         </div>
       </div>
 
+      {/* search button section */}
       <div className="flex justify-end">
         <button 
           onClick={handleSearch}

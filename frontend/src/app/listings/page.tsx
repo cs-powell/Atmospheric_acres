@@ -8,6 +8,9 @@ import {
 } from '@/services/api'
 import { useSearchParams } from 'next/navigation'
 
+// interface definitions for diff data types used in application
+
+// basic property data structure containing location and weather info
 interface PropertyData {
   zip: string
   city: string
@@ -17,6 +20,7 @@ interface PropertyData {
   avg_precipitation: number
 }
 
+// data structure for properties with good weather safety ratings
 interface WeatherSafetyData {
   zip: string
   city: string
@@ -26,6 +30,7 @@ interface WeatherSafetyData {
   extreme_weather_events: number
 }
 
+// data structure for properties with affordable climate conditions
 interface AffordableClimateData {
   zip: string
   city: string
@@ -36,6 +41,7 @@ interface AffordableClimateData {
   price_per_degree: number
 }
 
+// response structure from affordable climate API
 interface AffordableClimateResponse {
   zip: string
   city: string
@@ -46,13 +52,16 @@ interface AffordableClimateResponse {
 }
 
 export default function Listings() {
-  const [view, setView] = useState<'grid' | 'list'>('grid')
-  const [properties, setProperties] = useState<PropertyData[]>([])
-  const [weatherSafety, setWeatherSafety] = useState<WeatherSafetyData[]>([])
-  const [affordableClimate, setAffordableClimate] = useState<AffordableClimateData[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [selectedView, setSelectedView] = useState<'all' | 'safe' | 'affordable'>('all')
+  // state management for view preferences and data
+  const [view, setView] = useState<'grid' | 'list'>('grid')  // toggle btw grid and list views
+  const [properties, setProperties] = useState<PropertyData[]>([])  // main property listings
+  const [weatherSafety, setWeatherSafety] = useState<WeatherSafetyData[]>([])  // weather-safe properties
+  const [affordableClimate, setAffordableClimate] = useState<AffordableClimateData[]>([])  // affordable-climate properties
+  const [loading, setLoading] = useState(true)  // loading state indicator
+  const [error, setError] = useState<string | null>(null)  // error state management
+  const [selectedView, setSelectedView] = useState<'all' | 'safe' | 'affordable'>('all')  // curr view filter
+
+  // get search params from URL
   const searchParams = useSearchParams();
   const query = searchParams.get('query')?.toLowerCase() || '';
   const priceMin = Number(searchParams.get('priceMin')) || null;
@@ -61,16 +70,15 @@ export default function Listings() {
   const tempMax = Number(searchParams.get('tempMax')) || null;
   const precipitationParam = searchParams.get('precipitation');
   const precipitation = precipitationParam !== null && precipitationParam !== '' ? Number(precipitationParam) : null;
-  // const bedrooms = Number(searchParams.get('bedrooms')) || null;
-  // const bathrooms = Number(searchParams.get('bathrooms')) || null;
 
+  // fetch data
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true)
         setError(null)
         
-        // check if there are search results from search page
+        // check for cached search results
         const searchResults = localStorage.getItem('searchResults')
         if (searchResults) {
           const results = JSON.parse(searchResults)
@@ -85,7 +93,7 @@ export default function Listings() {
             getAffordableClimateAlt()
           ])
 
-          // combine data
+          // transform and combine fetched data
           const combinedProperties = affordable.map((prop: AffordableClimateResponse) => ({
             zip: prop.zip,
             city: prop.city,
@@ -110,8 +118,9 @@ export default function Listings() {
     fetchData()
   }, [])
 
+  // filter properties based on search criteria and selected view
   const filteredProperties = properties.filter(property => {
-    // always apply query filter if present (zip, city, or state_name)
+    // apply text search filter (zip, city, or state)
     const matchesQuery = !query ||
       property.zip.toLowerCase().includes(query) ||
       property.city.toLowerCase().includes(query) ||
@@ -143,6 +152,7 @@ export default function Listings() {
     return true;
   })
 
+  // loading state UI
   if (loading) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
@@ -154,6 +164,7 @@ export default function Listings() {
     )
   }
 
+  // error state UI
   if (error) {
     return (
       <div className="text-center py-12">
@@ -164,6 +175,7 @@ export default function Listings() {
 
   return (
     <div className="space-y-6">
+      {/* header section with view toggle buttons */}
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold">Property Listings</h1>
         <div className="flex gap-2">
@@ -186,6 +198,7 @@ export default function Listings() {
         </div>
       </div>
 
+      {/* filter buttons for diff property views */}
       <div className="flex gap-4 mb-6">
         <button
           onClick={() => setSelectedView('all')}
@@ -213,12 +226,14 @@ export default function Listings() {
         </button>
       </div>
 
+      {/* no results message */}
       {filteredProperties.length === 0 ? (
         <div className="text-center py-12">
           <h2 className="text-2xl font-semibold mb-4">No results found</h2>
           <p className="text-gray-600">Try adjusting your search or filter criteria.</p>
         </div>
       ) : view === 'grid' ? (
+        // grid view layout
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredProperties.map((property) => (
             <div key={property.zip} className="bg-white rounded-lg shadow-md overflow-hidden">
@@ -253,6 +268,7 @@ export default function Listings() {
           ))}
         </div>
       ) : (
+        // list view layout
         <div className="space-y-4">
           {filteredProperties.map((property) => (
             <div key={property.zip} className="bg-white rounded-lg shadow-md p-4">

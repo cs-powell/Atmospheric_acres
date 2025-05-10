@@ -8,6 +8,9 @@ import {
   getClimateZone
 } from '@/services/api'
 
+// interface defs for diff data types used in weather impact analysis
+
+// data structure for precipitation zones and their impact on property values
 interface PrecipitationZoneData {
   precipitation_zone: string
   zip_count: number
@@ -16,18 +19,21 @@ interface PrecipitationZoneData {
   zone_avg_precipitation: number
 }
 
+// data structure for market volatility metrics related to temp changes
 interface MarketVolatilityData {
   zip: string
-  temp_stddev: number
-  price_stddev: number
-  temp_to_price_volatility_ratio: number
+  temp_stddev: number        // standard deviation of temp
+  price_stddev: number       // standard deviation of prices
+  temp_to_price_volatility_ratio: number  // corr btw temp and price volatility
 }
 
+// data structure for avg temp by zip code
 interface ZipTempData {
   zip: string
   avg_temperature: number
 }
 
+// data structure for climate zone analysis including listings and weather data
 interface ClimateZoneData {
   zip_code: string
   period_begin: string
@@ -37,7 +43,9 @@ interface ClimateZoneData {
   total_prcp: number
 }
 
+// weather impact dashboard component
 export default function WeatherImpact() {
+  // state management for diff data types
   const [precipitationZones, setPrecipitationZones] = useState<PrecipitationZoneData[]>([])
   const [marketVolatility, setMarketVolatility] = useState<MarketVolatilityData[]>([])
   const [zipTemps, setZipTemps] = useState<ZipTempData[]>([])
@@ -45,12 +53,14 @@ export default function WeatherImpact() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // fetch data
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true)
         setError(null)
         
+        // fetch all data in parallel for better performance
         const [
           precipZones, 
           volatility,
@@ -63,11 +73,7 @@ export default function WeatherImpact() {
           getClimateZone()
         ])
 
-        // debugginnnggg
-        console.log('getWeatherMarketVolatility:', volatility)
-        console.log('getZipTemp:', zipTempData)
-
-        // process and set precipitation zones
+        // process and validate precipitation zones data
         if (precipZones) {
           const zones = Array.isArray(precipZones) ? precipZones : [precipZones]
           const validZones = zones.map(zone => ({
@@ -85,7 +91,7 @@ export default function WeatherImpact() {
           setMarketVolatility(volatility)
         }
 
-        // set zip temperature data (fix property name)
+        // set zip temp data
         if (Array.isArray(zipTempData)) {
           const validZipTemps = zipTempData.map(zip => ({
             zip: zip.zip || 'Unknown',
@@ -117,6 +123,7 @@ export default function WeatherImpact() {
     fetchData()
   }, [])
 
+  // loading state UI
   if (loading) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
@@ -128,6 +135,7 @@ export default function WeatherImpact() {
     )
   }
 
+  // error state UI
   if (error) {
     return (
       <div className="text-center py-12">
@@ -138,29 +146,13 @@ export default function WeatherImpact() {
 
   return (
     <div className="space-y-8">
+      {/* dashboard header */}
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold">Weather Impact Dashboard</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Summary Statistics
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h2 className="text-xl font-semibold mb-4">Summary Statistics</h2>
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm text-gray-500">Average Market Volatility Ratio</p>
-              <p className="text-2xl font-semibold">
-                {marketVolatility.length > 0
-                  ? (
-                      marketVolatility.reduce((sum, v) => sum + (v.temp_to_price_volatility_ratio || 0), 0) / marketVolatility.length
-                    ).toFixed(4)
-                  : 'N/A'}
-              </p>
-            </div>
-          </div>
-        </div> */}
-
-        {/* Market Volatility Table */}
+        {/* market volatility analysis table */}
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4">Market Volatility by Zip Code</h2>
           <div className="max-h-[400px] overflow-y-auto">
@@ -187,7 +179,7 @@ export default function WeatherImpact() {
           </div>
         </div>
 
-        {/* Zip Temperature Analysis */}
+        {/* temp analysis by zip code */}
         <div className="bg-white p-6 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4">Zip Code Temperature Analysis</h2>
           <div className="max-h-[400px] overflow-y-auto">
@@ -214,7 +206,7 @@ export default function WeatherImpact() {
           </div>
         </div>
 
-        {/* Climate Zone Analysis */}
+        {/* climate zone analysis section */}
         <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
           <h2 className="text-xl font-semibold mb-4">Climate Zone Analysis</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -252,7 +244,7 @@ export default function WeatherImpact() {
           </div>
         </div>
 
-        {/* Regional Analysis */}
+        {/* regional analysis section */}
         <div className="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
           <h2 className="text-xl font-semibold mb-4">Regional Analysis</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

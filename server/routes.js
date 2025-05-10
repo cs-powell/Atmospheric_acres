@@ -17,22 +17,11 @@ const connection = new Pool({
 });
 connection.connect((err) => err && console.log(err));
 
-
-/*
-Instructions for Adding new Routes:
-1. Add a new method following the two examples below (and the HW3 code if needed)
-2. add the method name to the module.exports List at the bottom 
-3. in server.js, add a line of the form "app.get('/zip', routes.zip);" 
-*/
-
-
-
 /***
  * GROUP 28 SPECIFIC ROUTES
  */
 
-///EXAMPLE ROUTES
-// Route 0: /zip
+// returns all zip codes from census data
 const zip = async function(req, res) {
   const population = req.query.population;
   connection.query(`
@@ -49,6 +38,7 @@ const zip = async function(req, res) {
   });
 }
 
+// returns zip codes w/ population greater than specified value
 const zipPop = async function(req, res) {
   const population = req.query.population;
   connection.query(`
@@ -65,8 +55,7 @@ const zipPop = async function(req, res) {
   });
 }
 
-//Main Routes
-
+// returns zip codes and their average temperatures --> ordered by temp
 const Q1_zipTemp = async function(req, res) {
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 100;
@@ -92,7 +81,8 @@ LIMIT ${n} OFFSET ${m};
   });
 }
 
-const Q2_weatherCorrelation = async function(req, res) { // TODO!!! query needs to be fixed
+// returns average temperature for each zip code based on weather station data
+const Q2_weatherCorrelation = async function(req, res) { 
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 100;
   const m = Math.max((page-1) * pageSize,0)
@@ -116,6 +106,7 @@ LIMIT ${n} OFFSET ${m};
   });
 }
 
+// groups areas into precipitation zones and calcs average prices for each zone
 const Q3_precipitationZones = async function(req, res) {
   // get bounds from query params or set defaults
   const precipLowerBound = req.query.lower ?? 0.1;
@@ -180,6 +171,7 @@ ORDER BY
   });
 }
 
+// returns properties w/ affordable prices and their weather conditions
 const Q4_affordableClimate = async function(req, res) {
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 100;
@@ -208,6 +200,7 @@ LIMIT ${n} OFFSET ${m};
   });
 }
 
+// identifies areas w/ safe weather conditions (temp between 50-80°F)
 const Q5_weatherSafety = async function(req, res) {
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 100;
@@ -247,6 +240,7 @@ LIMIT ${n} OFFSET ${m};
   });
 }
 
+// finds areas w/ consistent property value appreciation and favourable weather
 const Q6_consistentlyAppreciatingAreas = async function(req, res) {
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 100;
@@ -280,6 +274,7 @@ LIMIT ${n} OFFSET ${m};
   });
 }
 
+// calcs price per degree ratio to find affordable areas w/ good climate
 const Q7_affordableClimate = async function(req, res) {
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 20;
@@ -343,6 +338,7 @@ LIMIT ${n} OFFSET ${m};
   });
 }
 
+// returns climate data for each zip code over diff time periods
 const Q8_climateZone = async function(req, res) {
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 100;
@@ -394,6 +390,7 @@ LIMIT ${n} OFFSET ${m};
   });
 }
 
+// shows temp fluctuations and price trends for each zip code
 const Q9_zipTempFluct = async function(req, res) {
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 100;
@@ -426,6 +423,7 @@ ORDER BY
   });
 }
 
+// calcs ratio between temp and price volatility for each area
 const Q10_weatherMarketVolatility = async function(req, res) {
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 100;
@@ -453,6 +451,7 @@ ORDER BY temp_to_price_volatility_ratio DESC
   });
 }
 
+// identifies areas w/ consistent price growth and good sale-to-list ratios
 const Q11_opportunityZones = async function(req, res) {
   const page = req.query.page ?? 1;
   const pageSize = req.query.page_size ?? 100;
@@ -499,7 +498,7 @@ ORDER BY
   });
 }
 
-
+// main search function that filters properties based on location, price, and weather criteria
 const search = async function(req, res) {
   const {
     location,
@@ -594,6 +593,7 @@ const search = async function(req, res) {
   });
 };
 
+// returns coords of all weather stations
 const stations = async function(req, res){
   connection.query(`
     SELECT s.latitude, s.longitude
